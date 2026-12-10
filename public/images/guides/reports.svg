@@ -1,0 +1,64 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 360" fill="none" role="img" aria-label="Phân tích báo cáo đa chiều">
+  <defs>
+    <linearGradient id="hdr" x1="0" y1="0" x2="720" y2="0" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#0c2c26"/>
+      <stop offset="100%" stop-color="#113e35"/>
+    </linearGradient>
+    <linearGradient id="cta" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#168a73"/>
+      <stop offset="100%" stop-color="#0d5a4c"/>
+    </linearGradient>
+    <style>
+      .t { font-family: 'Plus Jakarta Sans', 'Segoe UI', system-ui, sans-serif; }
+      .m { font-family: 'JetBrains Mono', Consolas, monospace; }
+    </style>
+  </defs>
+  <rect width="720" height="360" rx="18" fill="#eff4f2"/>
+  <rect x="0.75" y="0.75" width="718.5" height="358.5" rx="17.25" stroke="#dde7e3" stroke-width="1.5"/>
+  <!-- Top Bar -->
+  <path d="M0 18C0 8.059 8.059 0 18 0H702C711.941 0 720 8.059 720 18V46H0V18Z" fill="url(#hdr)"/>
+  <circle cx="22" cy="23" r="5" fill="#3ec9a7"/>
+  <text x="36" y="27" class="t" font-size="13" font-weight="800" fill="#ffffff">Phân tích báo cáo đa chiều</text>
+  <rect x="556" y="12" width="146" height="22" rx="11" fill="#091e1a" fill-opacity="0.55" stroke="#3ec9a7" stroke-opacity="0.35"/>
+  <text x="629" y="26.5" text-anchor="middle" class="m" font-size="10.5" font-weight="700" fill="#3ec9a7">Báo cáo</text>
+  
+    <rect x="20" y="62" width="680" height="96" rx="12" fill="#ffffff" stroke="#dde7e3"/>
+    <text x="48" y="84" class="t" font-size="12" font-weight="800" fill="#0f211e">Xu hướng mua vào &amp; bán ra</text>
+    <rect x="496" y="69" width="92" height="24" rx="12" fill="#0f6e5d" stroke="#0f6e5d"/><text x="542" y="84.5" text-anchor="middle" class="t" font-size="10" font-weight="700" fill="#ffffff">Theo ngày</text>
+    <rect x="594" y="69" width="92" height="24" rx="12" fill="#ffffff" stroke="#dde7e3"/><text x="640" y="84.5" text-anchor="middle" class="t" font-size="10" font-weight="700" fill="#354e49">Theo tháng</text>
+    <rect x="44" y="106" width="24" height="36" rx="4" fill="#168a73"/><rect x="72" y="122" width="24" height="20" rx="4" fill="#e08e24"/>
+    <rect x="122" y="96" width="24" height="46" rx="4" fill="#168a73"/><rect x="150" y="114" width="24" height="28" rx="4" fill="#e08e24"/>
+    <rect x="200" y="110" width="24" height="32" rx="4" fill="#168a73"/><rect x="228" y="124" width="24" height="18" rx="4" fill="#e08e24"/>
+    <rect x="278" y="92" width="24" height="50" rx="4" fill="#168a73"/><rect x="306" y="116" width="24" height="26" rx="4" fill="#e08e24"/>
+    <rect x="356" y="102" width="24" height="40" rx="4" fill="#168a73"/><rect x="384" y="118" width="24" height="24" rx="4" fill="#e08e24"/>
+    <text x="448" y="120" class="t" font-size="10.5" font-weight="700" fill="#354e49">Chuyển nhanh Đường / Cột</text>
+    <text x="448" y="136" class="t" font-size="9.5" fill="#627a74">Chỉ tính hóa đơn Đã xác nhận</text>
+    <circle cx="26" cy="68" r="11" fill="#0f6e5d"/><text x="26" y="72" text-anchor="middle" class="t" font-size="11" font-weight="800" fill="#ffffff">1</text>
+
+    <rect x="20" y="172" width="680" height="170" rx="12" fill="#ffffff" stroke="#dde7e3"/>
+    <text x="48" y="195" class="t" font-size="12" font-weight="800" fill="#0f211e">5 Góc nhìn phân tích + Lọc nhanh tại chỗ</text>
+    <rect x="526" y="180" width="158" height="24" rx="8" fill="#f5f9f7" stroke="#dde7e3"/>
+    <text x="538" y="195" class="t" font-size="9.5" fill="#8fa59f">Lọc nhanh trong bảng...</text>
+    <rect x="34" y="212" width="102" height="24" rx="12" fill="#0f6e5d" stroke="#0f6e5d"/><text x="85" y="227.5" text-anchor="middle" class="t" font-size="10" font-weight="700" fill="#ffffff">Chi nhánh</text>
+    <rect x="144" y="212" width="118" height="24" rx="12" fill="#ffffff" stroke="#dde7e3"/><text x="203" y="227.5" text-anchor="middle" class="t" font-size="10" font-weight="700" fill="#354e49">Nhà cung cấp</text>
+    <rect x="270" y="212" width="104" height="24" rx="12" fill="#ffffff" stroke="#dde7e3"/><text x="322" y="227.5" text-anchor="middle" class="t" font-size="10" font-weight="700" fill="#354e49">Nhóm hàng</text>
+    <rect x="382" y="212" width="98" height="24" rx="12" fill="#ffffff" stroke="#dde7e3"/><text x="431" y="227.5" text-anchor="middle" class="t" font-size="10" font-weight="700" fill="#354e49">Sản phẩm</text>
+    <rect x="488" y="212" width="92" height="24" rx="12" fill="#ffffff" stroke="#dde7e3"/><text x="534" y="227.5" text-anchor="middle" class="t" font-size="10" font-weight="700" fill="#354e49">Theo thuế</text>
+
+    <!-- Table rows with share bars -->
+    <rect x="34" y="248" width="652" height="26" rx="6" fill="#effaf6"/>
+    <text x="48" y="265" class="t" font-size="10.5" font-weight="800" fill="#0d5a4c">Berlin Mitte (bấm dòng → xem bill chi nhánh)</text>
+    <rect x="370" y="257" width="140" height="8" rx="4" fill="#dde7e3"/><rect x="370" y="257" width="118" height="8" rx="4" fill="#168a73"/>
+    <text x="526" y="265" class="t" font-size="10.5" font-weight="800" fill="#0d5a4c">84%</text>
+    <text x="674" y="265" text-anchor="end" class="t" font-size="10.5" font-weight="800" fill="#0f211e">8.240 €</text>
+
+    <rect x="34" y="280" width="652" height="26" rx="6" fill="#f5f9f7"/>
+    <text x="48" y="297" class="t" font-size="10.5" font-weight="700" fill="#0f211e">Marktkauf 7302 (NCC)</text>
+    <rect x="370" y="289" width="140" height="8" rx="4" fill="#dde7e3"/><rect x="370" y="289" width="88" height="8" rx="4" fill="#e08e24"/>
+    <text x="526" y="297" class="t" font-size="10.5" font-weight="800" fill="#9a5808">63%</text>
+    <text x="674" y="297" text-anchor="end" class="t" font-size="10.5" font-weight="800" fill="#9a5808">1.920 €</text>
+
+    <text x="34" y="328" class="t" font-size="10" font-weight="600" fill="#627a74">Mỗi loại tiền tệ (EUR, VND...) được tách riêng — bấm thẻ Tổng theo tiền tệ để chuyển.</text>
+    <circle cx="26" cy="178" r="11" fill="#0f6e5d"/><text x="26" y="182" text-anchor="middle" class="t" font-size="11" font-weight="800" fill="#ffffff">2</text>
+  
+</svg>

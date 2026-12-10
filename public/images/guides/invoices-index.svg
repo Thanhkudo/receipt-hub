@@ -1,0 +1,71 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 360" fill="none" role="img" aria-label="Tra cứu &amp; Lọc nhanh Danh sách Hóa đơn">
+  <defs>
+    <linearGradient id="hdr" x1="0" y1="0" x2="720" y2="0" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#0c2c26"/>
+      <stop offset="100%" stop-color="#113e35"/>
+    </linearGradient>
+    <linearGradient id="cta" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#168a73"/>
+      <stop offset="100%" stop-color="#0d5a4c"/>
+    </linearGradient>
+    <style>
+      .t { font-family: 'Plus Jakarta Sans', 'Segoe UI', system-ui, sans-serif; }
+      .m { font-family: 'JetBrains Mono', Consolas, monospace; }
+    </style>
+  </defs>
+  <rect width="720" height="360" rx="18" fill="#eff4f2"/>
+  <rect x="0.75" y="0.75" width="718.5" height="358.5" rx="17.25" stroke="#dde7e3" stroke-width="1.5"/>
+  <!-- Top Bar -->
+  <path d="M0 18C0 8.059 8.059 0 18 0H702C711.941 0 720 8.059 720 18V46H0V18Z" fill="url(#hdr)"/>
+  <circle cx="22" cy="23" r="5" fill="#3ec9a7"/>
+  <text x="36" y="27" class="t" font-size="13" font-weight="800" fill="#ffffff">Tra cứu &amp; Lọc nhanh Danh sách Hóa đơn</text>
+  <rect x="556" y="12" width="146" height="22" rx="11" fill="#091e1a" fill-opacity="0.55" stroke="#3ec9a7" stroke-opacity="0.35"/>
+  <text x="629" y="26.5" text-anchor="middle" class="m" font-size="10.5" font-weight="700" fill="#3ec9a7">Hóa đơn</text>
+  
+    <rect x="20" y="62" width="680" height="96" rx="12" fill="#ffffff" stroke="#dde7e3"/>
+    <circle cx="28" cy="70" r="11" fill="#0f6e5d"/><text x="28" y="74" text-anchor="middle" class="t" font-size="11" font-weight="800" fill="#ffffff">1</text>
+    <rect x="46" y="74" width="414" height="30" rx="9" fill="#f5f9f7" stroke="#dde7e3"/>
+    <text x="60" y="93" class="t" font-size="10.5" fill="#8fa59f">Tìm nhanh theo mã bill, tên mặt hàng, số biên lai... (Enter)</text>
+    <rect x="468" y="74" width="96" height="30" rx="9" fill="url(#cta)"/>
+    <text x="516" y="93" text-anchor="middle" class="t" font-size="10.5" font-weight="800" fill="#ffffff">Tìm kiếm</text>
+    <rect x="572" y="74" width="114" height="30" rx="9" fill="#effaf6" stroke="#b7e4d7"/>
+    <text x="629" y="93" text-anchor="middle" class="t" font-size="10.5" font-weight="700" fill="#0d5a4c">Lọc nâng cao ▾</text>
+
+    <circle cx="28" cy="132" r="11" fill="#1f8a98"/><text x="28" y="136" text-anchor="middle" class="t" font-size="11" font-weight="800" fill="#ffffff">2</text>
+    <rect x="46" y="121" width="74" height="22" rx="11" fill="#0f6e5d" stroke="#0f6e5d"/><text x="83" y="135.5" text-anchor="middle" class="t" font-size="10" font-weight="700" fill="#ffffff">Tất cả loại</text>
+    <rect x="126" y="121" width="66" height="22" rx="11" fill="#ffffff" stroke="#dde7e3"/><text x="159" y="135.5" text-anchor="middle" class="t" font-size="10" font-weight="700" fill="#354e49">Mua vào</text>
+    <rect x="198" y="121" width="60" height="22" rx="11" fill="#ffffff" stroke="#dde7e3"/><text x="228" y="135.5" text-anchor="middle" class="t" font-size="10" font-weight="700" fill="#354e49">Bán ra</text>
+    <rect x="268" y="121" width="64" height="22" rx="11" fill="#ffffff" stroke="#dde7e3"/><text x="300" y="135.5" text-anchor="middle" class="t" font-size="10" font-weight="700" fill="#354e49">Có thuế</text>
+    <rect x="338" y="121" width="86" height="22" rx="11" fill="#ffffff" stroke="#dde7e3"/><text x="381" y="135.5" text-anchor="middle" class="t" font-size="10" font-weight="700" fill="#354e49">Đã xác nhận</text>
+    <rect x="430" y="121" width="54" height="22" rx="11" fill="#ffffff" stroke="#dde7e3"/><text x="457" y="135.5" text-anchor="middle" class="t" font-size="10" font-weight="700" fill="#354e49">Nháp</text>
+    <rect x="496" y="121" width="62" height="22" rx="11" fill="#ffffff" stroke="#dde7e3"/><text x="527" y="135.5" text-anchor="middle" class="t" font-size="10" font-weight="700" fill="#354e49">Hôm nay</text>
+    <rect x="564" y="121" width="56" height="22" rx="11" fill="#ffffff" stroke="#dde7e3"/><text x="592" y="135.5" text-anchor="middle" class="t" font-size="10" font-weight="700" fill="#354e49">7 ngày</text>
+    <rect x="626" y="121" width="64" height="22" rx="11" fill="#ffffff" stroke="#dde7e3"/><text x="658" y="135.5" text-anchor="middle" class="t" font-size="10" font-weight="700" fill="#354e49">Tháng này</text>
+
+    <rect x="20" y="172" width="680" height="170" rx="12" fill="#ffffff" stroke="#dde7e3"/>
+    <circle cx="28" cy="180" r="11" fill="#113e35"/><text x="28" y="184" text-anchor="middle" class="t" font-size="11" font-weight="800" fill="#ffffff">3</text>
+    <rect x="20" y="196" width="680" height="28" fill="#f5f9f7"/>
+    <text x="40" y="214" class="t" font-size="9.5" font-weight="800" fill="#627a74">MÃ BILL</text>
+    <text x="160" y="214" class="t" font-size="9.5" font-weight="800" fill="#627a74">NHÀ CUNG CẤP</text>
+    <text x="320" y="214" class="t" font-size="9.5" font-weight="800" fill="#627a74">CHI NHÁNH</text>
+    <text x="454" y="214" class="t" font-size="9.5" font-weight="800" fill="#627a74">PHÂN LOẠI</text>
+    <text x="680" y="214" text-anchor="end" class="t" font-size="9.5" font-weight="800" fill="#627a74">THỰC TRẢ</text>
+
+    <rect x="26" y="230" width="668" height="44" rx="8" fill="#effaf6"/>
+    <text x="40" y="250" class="t" font-size="11" font-weight="800" fill="#0d5a4c">#8060</text>
+    <text x="40" y="264" class="t" font-size="9" fill="#0f6e5d">Bấm dòng → Mở chi tiết</text>
+    <text x="160" y="256" class="t" font-size="10.5" font-weight="700" fill="#0f211e">Marktkauf 7302</text>
+    <text x="320" y="256" class="t" font-size="10.5" fill="#354e49">Berlin Mitte</text>
+    <rect x="452" y="242" width="46" height="20" rx="10" fill="#fdf1d9" stroke="#dde7e3"/><text x="475" y="255.5" text-anchor="middle" class="t" font-size="10" font-weight="700" fill="#9a5808">Mua</text>
+    <rect x="504" y="242" width="62" height="20" rx="10" fill="#e3f4f6" stroke="#dde7e3"/><text x="535" y="255.5" text-anchor="middle" class="t" font-size="10" font-weight="700" fill="#155e68">Có thuế</text>
+    <text x="680" y="256" text-anchor="end" class="t" font-size="11.5" font-weight="800" fill="#0d5a4c">66,14 €</text>
+
+    <text x="40" y="298" class="t" font-size="11" font-weight="800" fill="#0f6e5d">#8402</text>
+    <rect x="40" y="305" width="80" height="18" rx="9" fill="#fdf1d9" stroke="#dde7e3"/><text x="80" y="317.5" text-anchor="middle" class="t" font-size="10" font-weight="700" fill="#9a5808">⚠ Lệch tiền</text>
+    <text x="160" y="306" class="t" font-size="10.5" font-weight="700" fill="#0f211e">EDEKA Minden</text>
+    <text x="320" y="306" class="t" font-size="10.5" fill="#354e49">Hamburg Altstadt</text>
+    <rect x="452" y="294" width="46" height="20" rx="10" fill="#fdf1d9" stroke="#dde7e3"/><text x="475" y="307.5" text-anchor="middle" class="t" font-size="10" font-weight="700" fill="#9a5808">Mua</text>
+    <rect x="504" y="294" width="54" height="20" rx="10" fill="#f5f9f7" stroke="#dde7e3"/><text x="531" y="307.5" text-anchor="middle" class="t" font-size="10" font-weight="700" fill="#627a74">Nháp</text>
+    <text x="680" y="306" text-anchor="end" class="t" font-size="11.5" font-weight="800" fill="#0d5a4c">33,12 €</text>
+  
+</svg>

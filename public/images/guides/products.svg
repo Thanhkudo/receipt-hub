@@ -1,0 +1,64 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 360" fill="none" role="img" aria-label="Chuẩn hóa Sản phẩm &amp; Cơ chế Tên viết tắt (Alias)">
+  <defs>
+    <linearGradient id="hdr" x1="0" y1="0" x2="720" y2="0" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#0c2c26"/>
+      <stop offset="100%" stop-color="#113e35"/>
+    </linearGradient>
+    <linearGradient id="cta" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#168a73"/>
+      <stop offset="100%" stop-color="#0d5a4c"/>
+    </linearGradient>
+    <style>
+      .t { font-family: 'Plus Jakarta Sans', 'Segoe UI', system-ui, sans-serif; }
+      .m { font-family: 'JetBrains Mono', Consolas, monospace; }
+    </style>
+  </defs>
+  <rect width="720" height="360" rx="18" fill="#eff4f2"/>
+  <rect x="0.75" y="0.75" width="718.5" height="358.5" rx="17.25" stroke="#dde7e3" stroke-width="1.5"/>
+  <!-- Top Bar -->
+  <path d="M0 18C0 8.059 8.059 0 18 0H702C711.941 0 720 8.059 720 18V46H0V18Z" fill="url(#hdr)"/>
+  <circle cx="22" cy="23" r="5" fill="#3ec9a7"/>
+  <text x="36" y="27" class="t" font-size="13" font-weight="800" fill="#ffffff">Chuẩn hóa Sản phẩm &amp; Cơ chế Tên viết tắt (Alias)</text>
+  <rect x="556" y="12" width="146" height="22" rx="11" fill="#091e1a" fill-opacity="0.55" stroke="#3ec9a7" stroke-opacity="0.35"/>
+  <text x="629" y="26.5" text-anchor="middle" class="m" font-size="10.5" font-weight="700" fill="#3ec9a7">Sản phẩm</text>
+  
+    <!-- Raw names on receipts -->
+    <rect x="20" y="74" width="208" height="196" rx="12" fill="#ffffff" stroke="#dde7e3"/>
+    <circle cx="44" cy="100" r="11" fill="#0f6e5d"/><text x="44" y="104" text-anchor="middle" class="t" font-size="11" font-weight="800" fill="#ffffff">1</text>
+    <text x="64" y="104" class="t" font-size="11.5" font-weight="800" fill="#0f211e">Tên in trên các bill</text>
+    <rect x="36" y="122" width="176" height="32" rx="8" fill="#fffaf0" stroke="#f3d7a4"/>
+    <text x="48" y="142" class="m" font-size="10" font-weight="700" fill="#9a5808">G&amp;G Paprika M</text>
+    <rect x="36" y="164" width="176" height="32" rx="8" fill="#fffaf0" stroke="#f3d7a4"/>
+    <text x="48" y="184" class="m" font-size="10" font-weight="700" fill="#9a5808">PAPRIKA ROT 500G</text>
+    <rect x="36" y="206" width="176" height="32" rx="8" fill="#fffaf0" stroke="#f3d7a4"/>
+    <text x="48" y="226" class="m" font-size="10" font-weight="700" fill="#9a5808">Ot chuong do</text>
+
+    <line x1="232" y1="172" x2="254" y2="172" stroke="#168a73" stroke-width="2.2" stroke-linecap="round"/><path d="M250 167 L258 172 L250 177" stroke="#168a73" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+
+    <!-- Alias Bridge -->
+    <rect x="264" y="74" width="192" height="196" rx="12" fill="#effaf6" stroke="#b7e4d7"/>
+    <circle cx="288" cy="100" r="11" fill="#1f8a98"/><text x="288" y="104" text-anchor="middle" class="t" font-size="11" font-weight="800" fill="#ffffff">2</text>
+    <text x="308" y="104" class="t" font-size="11.5" font-weight="800" fill="#0d5a4c">Bảng Alias</text>
+    <text x="280" y="136" class="t" font-size="10" font-weight="700" fill="#0f211e">Tự động ánh xạ</text>
+    <text x="280" y="156" class="t" font-size="9.5" fill="#354e49">Mỗi tên viết tắt trên bill</text>
+    <text x="280" y="172" class="t" font-size="9.5" fill="#354e49">được gắn vào 1 sản phẩm</text>
+    <text x="280" y="188" class="t" font-size="9.5" fill="#354e49">chuẩn duy nhất.</text>
+    <rect x="280" y="212" width="158" height="28" rx="14" fill="#ffffff" stroke="#dde7e3"/><text x="359" y="229.5" text-anchor="middle" class="t" font-size="10" font-weight="700" fill="#0d5a4c">Bấm cột "N tên" để quản lý</text>
+
+    <line x1="460" y1="172" x2="482" y2="172" stroke="#168a73" stroke-width="2.2" stroke-linecap="round"/><path d="M478 167 L486 172 L478 177" stroke="#168a73" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+
+    <!-- Standard Product -->
+    <rect x="492" y="74" width="208" height="196" rx="12" fill="#ffffff" stroke="#dde7e3"/>
+    <circle cx="516" cy="100" r="11" fill="#113e35"/><text x="516" y="104" text-anchor="middle" class="t" font-size="11" font-weight="800" fill="#ffffff">3</text>
+    <text x="536" y="104" class="t" font-size="11.5" font-weight="800" fill="#0f211e">Sản phẩm chuẩn</text>
+    <rect x="508" y="124" width="176" height="72" rx="10" fill="url(#cta)"/>
+    <text x="522" y="148" class="t" font-size="12.5" font-weight="800" fill="#ffffff">Ớt chuông đỏ</text>
+    <text x="522" y="166" class="t" font-size="9.5" fill="#def4ec">Nhóm: Rau củ · Thuế: 7%</text>
+    <text x="522" y="182" class="t" font-size="9.5" fill="#def4ec">Đơn vị: pcs · 3 alias</text>
+    <text x="508" y="220" class="t" font-size="10" font-weight="700" fill="#0d5a4c">→ Gom chính xác số lượng</text>
+    <text x="518" y="236" class="t" font-size="10" font-weight="700" fill="#0d5a4c">&amp; giá trung bình ở Báo cáo</text>
+
+    <rect x="20" y="290" width="680" height="48" rx="11" fill="#f5f9f7" stroke="#dde7e3"/>
+    <text x="38" y="318" class="t" font-size="10.5" font-weight="700" fill="#354e49">Mẹo: Thêm sẵn Alias cho các mặt hàng hay mua sẽ giúp AI tự nhận diện đúng ngay từ lần quét kế tiếp.</text>
+  
+</svg>

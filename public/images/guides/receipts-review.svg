@@ -1,0 +1,75 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 360" fill="none" role="img" aria-label="Màn hình Đối soát &amp; Lưu hóa đơn song song">
+  <defs>
+    <linearGradient id="hdr" x1="0" y1="0" x2="720" y2="0" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#0c2c26"/>
+      <stop offset="100%" stop-color="#113e35"/>
+    </linearGradient>
+    <linearGradient id="cta" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#168a73"/>
+      <stop offset="100%" stop-color="#0d5a4c"/>
+    </linearGradient>
+    <style>
+      .t { font-family: 'Plus Jakarta Sans', 'Segoe UI', system-ui, sans-serif; }
+      .m { font-family: 'JetBrains Mono', Consolas, monospace; }
+    </style>
+  </defs>
+  <rect width="720" height="360" rx="18" fill="#eff4f2"/>
+  <rect x="0.75" y="0.75" width="718.5" height="358.5" rx="17.25" stroke="#dde7e3" stroke-width="1.5"/>
+  <!-- Top Bar -->
+  <path d="M0 18C0 8.059 8.059 0 18 0H702C711.941 0 720 8.059 720 18V46H0V18Z" fill="url(#hdr)"/>
+  <circle cx="22" cy="23" r="5" fill="#3ec9a7"/>
+  <text x="36" y="27" class="t" font-size="13" font-weight="800" fill="#ffffff">Màn hình Đối soát &amp; Lưu hóa đơn song song</text>
+  <rect x="556" y="12" width="146" height="22" rx="11" fill="#091e1a" fill-opacity="0.55" stroke="#3ec9a7" stroke-opacity="0.35"/>
+  <text x="629" y="26.5" text-anchor="middle" class="m" font-size="10.5" font-weight="700" fill="#3ec9a7">Đối soát bill</text>
+  
+    <!-- Pending queue strip -->
+    <rect x="20" y="58" width="680" height="30" rx="9" fill="#effaf6" stroke="#b7e4d7"/>
+    <text x="34" y="77" class="t" font-size="10" font-weight="800" fill="#0d5a4c">Hàng chờ đối soát:</text>
+    <rect x="144" y="63" width="140" height="20" rx="10" fill="#0f6e5d" stroke="#0f6e5d"/><text x="214" y="76.5" text-anchor="middle" class="t" font-size="10" font-weight="700" fill="#ffffff">Marktkauf · 71,14 €</text>
+    <rect x="292" y="63" width="128" height="20" rx="10" fill="#ffffff" stroke="#dde7e3"/><text x="356" y="76.5" text-anchor="middle" class="t" font-size="10" font-weight="700" fill="#354e49">EDEKA · 33,12 €</text>
+
+    <!-- Left dark viewer -->
+    <rect x="20" y="98" width="236" height="246" rx="12" fill="#091e1a" stroke="#113e35"/>
+    <rect x="20" y="98" width="236" height="32" rx="12" fill="#0c2c26"/>
+    <text x="34" y="118" class="t" font-size="10.5" font-weight="800" fill="#ffffff">Ảnh gốc / Text gốc</text>
+    <text x="166" y="118" class="m" font-size="9.5" font-weight="700" fill="#3ec9a7">− 100% + ↻</text>
+    <rect x="64" y="142" width="148" height="186" rx="8" fill="#ffffff"/>
+    <text x="138" y="164" text-anchor="middle" class="m" font-size="9" font-weight="700" fill="#0f211e">MARKTKAUF 7302</text>
+    <line x1="78" y1="174" x2="198" y2="174" stroke="#dde7e3"/>
+    <text x="78" y="190" class="m" font-size="8.5" fill="#354e49">Paprika M      4,78 A</text>
+    <text x="78" y="205" class="m" font-size="8.5" fill="#354e49">Avocados x3    7,47 A</text>
+    <text x="78" y="220" class="m" font-size="8.5" fill="#354e49">Ajona x12     21,00 B</text>
+    <line x1="78" y1="232" x2="198" y2="232" stroke="#dde7e3"/>
+    <text x="78" y="248" class="m" font-size="9.5" font-weight="700" fill="#0d5a4c">SUMME         71,14 €</text>
+    <text x="78" y="264" class="m" font-size="8.5" fill="#9a5808">Discount      -5,00 €</text>
+    <text x="78" y="284" class="m" font-size="8" fill="#627a74">Pos 001 Bed 036 Bon 8060</text>
+    <circle cx="30" cy="106" r="11" fill="#0f6e5d"/><text x="30" y="110" text-anchor="middle" class="t" font-size="11" font-weight="800" fill="#ffffff">1</text>
+
+    <!-- Right edit form -->
+    <rect x="268" y="98" width="432" height="188" rx="12" fill="#ffffff" stroke="#dde7e3"/>
+    <circle cx="280" cy="108" r="11" fill="#0f6e5d"/><text x="280" y="112" text-anchor="middle" class="t" font-size="11" font-weight="800" fill="#ffffff">2</text>
+    <text x="298" y="116" class="t" font-size="11.5" font-weight="800" fill="#0f211e">Kiểm tra Thông tin · Mặt hàng · Thanh toán</text>
+    <rect x="282" y="128" width="194" height="32" rx="8" fill="#f5f9f7" stroke="#dde7e3"/>
+    <text x="292" y="142" class="t" font-size="8.5" font-weight="700" fill="#627a74">NHÀ CUNG CẤP (TỰ KHỚP)</text>
+    <text x="292" y="155" class="t" font-size="10" font-weight="700" fill="#0f211e">Marktkauf 7302 Wilhelmshaven</text>
+    <rect x="486" y="128" width="200" height="32" rx="8" fill="#f5f9f7" stroke="#dde7e3"/>
+    <text x="496" y="142" class="t" font-size="8.5" font-weight="700" fill="#627a74">POS / BED / BON</text>
+    <text x="496" y="155" class="m" font-size="10" font-weight="700" fill="#0f211e">001 · 036 · 8060</text>
+
+    <rect x="282" y="168" width="404" height="52" rx="8" fill="#effaf6" stroke="#b7e4d7"/>
+    <text x="294" y="186" class="t" font-size="10" font-weight="800" fill="#0d5a4c">Dòng mặt hàng (bấm từng dòng để mở sửa + Tính SL × Đơn giá)</text>
+    <text x="294" y="205" class="t" font-size="9.5" fill="#354e49">1. Paprika M → Ớt chuông (Rau củ) · 7% · 4,78 €</text>
+
+    <rect x="282" y="228" width="404" height="46" rx="8" fill="#fffaf0" stroke="#f3d7a4"/>
+    <text x="294" y="246" class="t" font-size="10" font-weight="800" fill="#9a5808">Voucher / Discount-Ticket dưới SUMME → chọn "Sau dòng tổng"</text>
+    <text x="294" y="262" class="t" font-size="9.5" fill="#354e49">Tổng bill: 71,14 € · Voucher: −5,00 € → Thực trả: 66,14 €</text>
+
+    <!-- Sticky bottom bar -->
+    <rect x="268" y="296" width="432" height="48" rx="12" fill="#ffffff" stroke="#b7e4d7"/>
+    <circle cx="280" cy="306" r="11" fill="#0f6e5d"/><text x="280" y="310" text-anchor="middle" class="t" font-size="11" font-weight="800" fill="#ffffff">3</text>
+    <text x="298" y="318" class="t" font-size="10" font-weight="700" fill="#354e49">Tổng dòng: 71,14 €</text>
+    <rect x="296" y="323" width="98" height="16" rx="8" fill="#def4ec" stroke="#dde7e3"/><text x="345" y="334.5" text-anchor="middle" class="t" font-size="10" font-weight="700" fill="#0d5a4c">✓ Khớp số liệu</text>
+    <rect x="506" y="304" width="182" height="32" rx="10" fill="url(#cta)"/>
+    <text x="597" y="324" text-anchor="middle" class="t" font-size="11" font-weight="800" fill="#ffffff">Xác nhận &amp; lưu (Ctrl+↵)</text>
+  
+</svg>

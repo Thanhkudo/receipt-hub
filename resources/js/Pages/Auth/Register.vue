@@ -1,0 +1,218 @@
+<script setup>
+/**
+ * Trang Đăng ký tài khoản mới: cho phép chọn công ty có sẵn trên hệ thống hoặc khởi tạo công ty mới ngay lúc đăng ký.
+ */
+import { ref } from 'vue';
+import { Head, Link, useForm } from '@inertiajs/vue3';
+
+const props = defineProps({
+  companies: { type: Array, default: () => [] },
+});
+
+const showPassword = ref(false);
+const hasCompanies = props.companies.length > 0;
+
+const form = useForm({
+  name: '',
+  email: '',
+  password: '',
+  password_confirmation: '',
+  company_mode: hasCompanies ? 'existing' : 'new',
+  company_id: hasCompanies ? props.companies[0].id : '',
+  company_name: '',
+  company_code: '',
+  company_tax_code: '',
+});
+
+/** Chuyển chế độ gắn công ty (`existing`: có sẵn, `new`: tạo mới) và xóa các lỗi cũ liên quan. */
+function setMode(mode) {
+  form.company_mode = mode;
+  form.clearErrors('company_id', 'company_name', 'company_code', 'company_tax_code');
+}
+
+/** Gửi form đăng ký tài khoản tới `/register` và reset mật khẩu sau khi xử lý xong. */
+function submit() {
+  form.post('/register', {
+    onFinish: () => form.reset('password', 'password_confirmation'),
+  });
+}
+</script>
+
+<template>
+  <Head title="Đăng ký tài khoản" />
+  <div class="grid min-h-screen bg-canvas lg:grid-cols-[minmax(380px,0.9fr)_minmax(0,1.1fr)]">
+    <section class="relative hidden flex-col justify-between overflow-hidden bg-gradient-to-br from-brand-900 to-brand-950 p-12 text-white lg:flex">
+      <div class="pointer-events-none absolute -right-24 -top-24 h-80 w-80 rounded-full bg-brand-400/14 blur-3xl"></div>
+      <div class="pointer-events-none absolute -bottom-24 -left-24 h-80 w-80 rounded-full bg-brand-500/14 blur-3xl"></div>
+
+      <div class="relative flex items-center gap-3.5">
+        <div class="flex h-11 w-11 items-center justify-center rounded-2xl bg-gradient-to-br from-brand-400 to-brand-500 text-brand-950 shadow-lg">
+          <svg class="h-6 w-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M4 7V5a1 1 0 0 1 1-1h2" /><path d="M20 7V5a1 1 0 0 0-1-1h-2" />
+            <path d="M4 17v2a1 1 0 0 0 1 1h2" /><path d="M20 17v2a1 1 0 0 1-1 1h-2" />
+            <path d="M8 9h8" /><path d="M8 13h5" /><path d="M8 17h3" />
+          </svg>
+        </div>
+        <div>
+          <div class="text-xl font-extrabold tracking-tight text-white">Receipt Hub</div>
+          <div class="text-[11px] font-semibold uppercase tracking-[.2em] text-brand-200/75">Smart Receipt Desk</div>
+        </div>
+      </div>
+
+      <div class="relative max-w-md space-y-5">
+        <h1 class="text-3xl font-extrabold leading-tight tracking-tight text-white">
+          Tạo tài khoản cho công ty của bạn chỉ trong vài giây.
+        </h1>
+        <p class="text-sm leading-6 text-brand-100/75">
+          Bạn có thể tham gia công ty đã có sẵn trên hệ thống hoặc khởi tạo ngay một công ty mới. Toàn bộ hóa đơn và báo cáo sẽ được cô lập riêng theo công ty đó.
+        </p>
+        <div class="rounded-2xl border border-white/10 bg-white/5 p-4 text-xs leading-5 text-brand-100/80">
+          <strong class="text-white">Lưu ý bảo mật:</strong> Tài khoản tự đăng ký mặc định thuộc nhóm <span class="font-semibold text-brand-400">Nhân viên công ty</span> và chỉ truy cập dữ liệu của công ty đã chọn.
+        </div>
+      </div>
+
+      <div class="relative text-xs text-brand-200/60">
+        © {{ new Date().getFullYear() }} Receipt Hub · Hệ thống quản lý &amp; đối soát hóa đơn
+      </div>
+    </section>
+
+    <section class="flex items-center justify-center px-5 py-10 sm:px-8">
+      <div class="w-full max-w-[500px]">
+        <div class="mb-6 flex items-center gap-3 lg:hidden">
+          <div class="flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br from-brand-800 to-brand-500 text-white shadow-md">
+            <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M4 7V5a1 1 0 0 1 1-1h2" /><path d="M20 7V5a1 1 0 0 0-1-1h-2" />
+              <path d="M4 17v2a1 1 0 0 0 1 1h2" /><path d="M20 17v2a1 1 0 0 1-1 1h-2" />
+              <path d="M8 9h8" /><path d="M8 13h5" /><path d="M8 17h3" />
+            </svg>
+          </div>
+          <div>
+            <div class="text-lg font-extrabold tracking-tight text-ink">Receipt Hub</div>
+            <div class="text-[10px] font-semibold uppercase tracking-[.16em] muted">Smart Receipt Desk</div>
+          </div>
+        </div>
+
+        <div class="panel p-7 sm:p-8">
+          <div>
+            <h2 class="text-2xl font-extrabold tracking-tight text-ink">Đăng ký tài khoản</h2>
+            <p class="mt-1.5 text-sm muted">Điền thông tin cá nhân và gắn với công ty của bạn.</p>
+          </div>
+
+          <form class="mt-6 space-y-4" @submit.prevent="submit">
+            <div class="grid gap-4 sm:grid-cols-2">
+              <div>
+                <label class="label" for="reg-name">Họ và tên *</label>
+                <input id="reg-name" v-model="form.name" type="text" required class="input" placeholder="Nguyễn Văn A" />
+                <p v-if="form.errors.name" class="error">{{ form.errors.name }}</p>
+              </div>
+              <div>
+                <label class="label" for="reg-email">Email *</label>
+                <input id="reg-email" v-model="form.email" type="email" autocomplete="email" required class="input" placeholder="ban@congty.com" />
+                <p v-if="form.errors.email" class="error">{{ form.errors.email }}</p>
+              </div>
+            </div>
+
+            <div class="grid gap-4 sm:grid-cols-2">
+              <div>
+                <div class="mb-1.5 flex items-center justify-between">
+                  <label class="label !mb-0" for="reg-password">Mật khẩu *</label>
+                  <button type="button" class="text-[11px] font-semibold text-brand-600 hover:underline" @click="showPassword = !showPassword">
+                    {{ showPassword ? 'Ẩn' : 'Hiện' }}
+                  </button>
+                </div>
+                <input
+                  id="reg-password"
+                  v-model="form.password"
+                  :type="showPassword ? 'text' : 'password'"
+                  autocomplete="new-password"
+                  required
+                  class="input"
+                  placeholder="Tối thiểu 8 ký tự"
+                />
+                <p v-if="form.errors.password" class="error">{{ form.errors.password }}</p>
+              </div>
+              <div>
+                <label class="label" for="reg-password-confirm">Xác nhận mật khẩu *</label>
+                <input
+                  id="reg-password-confirm"
+                  v-model="form.password_confirmation"
+                  :type="showPassword ? 'text' : 'password'"
+                  autocomplete="new-password"
+                  required
+                  class="input"
+                  placeholder="Nhập lại mật khẩu"
+                />
+              </div>
+            </div>
+
+            <div class="rounded-2xl border border-line bg-surface-soft p-4">
+              <div class="mb-3 flex flex-wrap items-center justify-between gap-2">
+                <span class="text-xs font-extrabold uppercase tracking-[.08em] text-ink-2">Công ty quản lý</span>
+                <div class="inline-flex rounded-lg bg-line/70 p-0.5 text-xs font-bold">
+                  <button
+                    v-if="hasCompanies"
+                    type="button"
+                    :class="form.company_mode === 'existing' ? 'bg-white text-brand-600 shadow-xs' : 'text-muted'"
+                    class="rounded-md px-2.5 py-1 transition"
+                    @click="setMode('existing')"
+                  >
+                    Công ty có sẵn
+                  </button>
+                  <button
+                    type="button"
+                    :class="form.company_mode === 'new' ? 'bg-white text-brand-600 shadow-xs' : 'text-muted'"
+                    class="rounded-md px-2.5 py-1 transition"
+                    @click="setMode('new')"
+                  >
+                    Tạo công ty mới
+                  </button>
+                </div>
+              </div>
+
+              <div v-if="form.company_mode === 'existing' && hasCompanies">
+                <label class="label" for="reg-company-id">Chọn công ty *</label>
+                <select id="reg-company-id" v-model="form.company_id" class="input" required>
+                  <option value="">-- Chọn công ty --</option>
+                  <option v-for="c in companies" :key="c.id" :value="c.id">
+                    {{ c.name }}{{ c.code ? ` (${c.code})` : '' }}
+                  </option>
+                </select>
+                <p v-if="form.errors.company_id" class="error">{{ form.errors.company_id }}</p>
+              </div>
+
+              <div v-else class="space-y-3">
+                <div>
+                  <label class="label" for="reg-company-name">Tên công ty mới *</label>
+                  <input id="reg-company-name" v-model="form.company_name" type="text" required class="input" placeholder="VD: Công ty TNHH Phở Berlin" />
+                  <p v-if="form.errors.company_name" class="error">{{ form.errors.company_name }}</p>
+                </div>
+                <div class="grid gap-3 sm:grid-cols-2">
+                  <div>
+                    <label class="label" for="reg-company-code">Mã nội bộ</label>
+                    <input id="reg-company-code" v-model="form.company_code" type="text" class="input" placeholder="VD: PHO-DE" />
+                    <p v-if="form.errors.company_code" class="error">{{ form.errors.company_code }}</p>
+                  </div>
+                  <div>
+                    <label class="label" for="reg-company-tax">Mã số thuế</label>
+                    <input id="reg-company-tax" v-model="form.company_tax_code" type="text" class="input" placeholder="VD: DE123456789" />
+                    <p v-if="form.errors.company_tax_code" class="error">{{ form.errors.company_tax_code }}</p>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <button type="submit" class="btn-primary w-full py-3" :disabled="form.processing">
+              <span v-if="form.processing">Đang tạo tài khoản…</span>
+              <span v-else>Đăng ký &amp; vào hệ thống</span>
+            </button>
+          </form>
+
+          <div class="mt-6 border-t border-line pt-5 text-center text-sm muted">
+            Đã có tài khoản?
+            <Link href="/login" class="font-bold text-brand-600 hover:underline">Đăng nhập</Link>
+          </div>
+        </div>
+      </div>
+    </section>
+  </div>
+</template>

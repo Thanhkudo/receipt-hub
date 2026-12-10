@@ -1,0 +1,55 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 360" fill="none" role="img" aria-label="Quản lý Tài khoản &amp; Phạm vi Công ty">
+  <defs>
+    <linearGradient id="hdr" x1="0" y1="0" x2="720" y2="0" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#0c2c26"/>
+      <stop offset="100%" stop-color="#113e35"/>
+    </linearGradient>
+    <linearGradient id="cta" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#168a73"/>
+      <stop offset="100%" stop-color="#0d5a4c"/>
+    </linearGradient>
+    <style>
+      .t { font-family: 'Plus Jakarta Sans', 'Segoe UI', system-ui, sans-serif; }
+      .m { font-family: 'JetBrains Mono', Consolas, monospace; }
+    </style>
+  </defs>
+  <rect width="720" height="360" rx="18" fill="#eff4f2"/>
+  <rect x="0.75" y="0.75" width="718.5" height="358.5" rx="17.25" stroke="#dde7e3" stroke-width="1.5"/>
+  <!-- Top Bar -->
+  <path d="M0 18C0 8.059 8.059 0 18 0H702C711.941 0 720 8.059 720 18V46H0V18Z" fill="url(#hdr)"/>
+  <circle cx="22" cy="23" r="5" fill="#3ec9a7"/>
+  <text x="36" y="27" class="t" font-size="13" font-weight="800" fill="#ffffff">Quản lý Tài khoản &amp; Phạm vi Công ty</text>
+  <rect x="556" y="12" width="146" height="22" rx="11" fill="#091e1a" fill-opacity="0.55" stroke="#3ec9a7" stroke-opacity="0.35"/>
+  <text x="629" y="26.5" text-anchor="middle" class="m" font-size="10.5" font-weight="700" fill="#3ec9a7">Người dùng</text>
+  
+    <rect x="20" y="66" width="212" height="62" rx="12" fill="#ffffff" stroke="#dde7e3"/><rect x="20" y="66" width="212" height="4" rx="2" fill="#168a73"/>
+    <text x="36" y="90" class="t" font-size="9.5" font-weight="800" fill="#627a74">TỔNG TÀI KHOẢN</text>
+    <text x="36" y="114" class="t" font-size="18" font-weight="800" fill="#0f211e">12</text>
+
+    <rect x="254" y="66" width="212" height="62" rx="12" fill="#ffffff" stroke="#dde7e3"/><rect x="254" y="66" width="212" height="4" rx="2" fill="#1f8a98"/>
+    <text x="270" y="90" class="t" font-size="9.5" font-weight="800" fill="#627a74">ĐANG HOẠT ĐỘNG</text>
+    <text x="270" y="114" class="t" font-size="18" font-weight="800" fill="#0d5a4c">10</text>
+
+    <rect x="488" y="66" width="212" height="62" rx="12" fill="#ffffff" stroke="#dde7e3"/><rect x="488" y="66" width="212" height="4" rx="2" fill="#113e35"/>
+    <text x="504" y="90" class="t" font-size="9.5" font-weight="800" fill="#627a74">ĐÃ KHÓA</text>
+    <text x="504" y="114" class="t" font-size="18" font-weight="800" fill="#627a74">2</text>
+
+    <rect x="20" y="144" width="680" height="198" rx="12" fill="#ffffff" stroke="#dde7e3"/>
+    <circle cx="44" cy="170" r="11" fill="#0f6e5d"/><text x="44" y="174" text-anchor="middle" class="t" font-size="11" font-weight="800" fill="#ffffff">1</text>
+    <text x="64" y="174" class="t" font-size="12" font-weight="800" fill="#0f211e">Gắn công ty cố định &amp; Kiểm soát trạng thái đăng nhập</text>
+
+    <rect x="36" y="192" width="648" height="42" rx="9" fill="#effaf6" stroke="#b7e4d7"/>
+    <circle cx="60" cy="213" r="13" fill="#def4ec"/><text x="60" y="217" text-anchor="middle" class="t" font-size="10" font-weight="800" fill="#0d5a4c">NV</text>
+    <text x="84" y="210" class="t" font-size="11" font-weight="800" fill="#0f211e">Nhân viên mẫu (demo@receipt-hub.test)</text>
+    <text x="84" y="225" class="t" font-size="9.5" fill="#627a74">Công ty: Chuỗi nhà hàng mẫu · Tự chọn sẵn công ty khi quét bill</text>
+    <rect x="576" y="202" width="92" height="22" rx="11" fill="#def4ec" stroke="#dde7e3"/><text x="622" y="216.5" text-anchor="middle" class="t" font-size="10" font-weight="700" fill="#0d5a4c">● Hoạt động</text>
+
+    <rect x="36" y="244" width="648" height="42" rx="9" fill="#f5f9f7" stroke="#dde7e3"/>
+    <circle cx="60" cy="265" r="13" fill="#dde7e3"/><text x="60" y="269" text-anchor="middle" class="t" font-size="10" font-weight="800" fill="#627a74">TB</text>
+    <text x="84" y="262" class="t" font-size="11" font-weight="800" fill="#0f211e">Trần Bình (binh@congty.com)</text>
+    <text x="84" y="277" class="t" font-size="9.5" fill="#627a74">Bỏ tích "Đang hoạt động" để khóa đăng nhập mà vẫn giữ lịch sử bill đã tạo</text>
+    <rect x="576" y="254" width="92" height="22" rx="11" fill="#ffffff" stroke="#dde7e3"/><text x="622" y="268.5" text-anchor="middle" class="t" font-size="10" font-weight="700" fill="#627a74">Đã khóa</text>
+
+    <text x="38" y="318" class="t" font-size="10" font-weight="700" fill="#9a5808">Lưu ý: Khi cập nhật tài khoản, để trống ô Mật khẩu nếu muốn giữ nguyên mật khẩu hiện tại.</text>
+  
+</svg>
