@@ -6,7 +6,7 @@ import { computed, ref } from 'vue';
 import { Head, Link, router, useForm, usePage } from '@inertiajs/vue3';
 import AppLayout from '../../Layouts/AppLayout.vue';
 import CrudDrawer from '../../Components/CrudDrawer.vue';
-import { slug } from '../../lib/format';
+import { date, slug } from '../../lib/format';
 
 const props = defineProps({ products: Object, categories: Array, filters: Object });
 const page = usePage();
@@ -132,7 +132,46 @@ function setAuto(value) {
         </div>
       </div>
 
-      <div v-if="visibleProducts.length" class="overflow-x-auto">
+      <!-- Dạng thẻ gọn cho điện thoại -->
+      <div v-if="visibleProducts.length" class="divide-y divide-line md:hidden">
+        <div v-for="p in visibleProducts" :key="'m-' + p.id" class="px-4 py-3.5">
+          <div class="flex items-start justify-between gap-3">
+            <div class="min-w-0 flex-1">
+              <div class="font-bold text-ink">{{ p.name }}</div>
+              <div class="mt-1 flex flex-wrap items-center gap-1.5">
+                <span class="badge badge-slate">{{ p.category?.name || '—' }}</span>
+                <span :class="p.is_auto_created ? 'badge-amber' : 'badge-green'" class="badge">
+                  {{ p.is_auto_created ? 'AI tạo' : 'Thủ công' }}
+                </span>
+                <span v-if="p.default_tax_rate" class="badge badge-slate tabular-nums">{{ p.default_tax_rate }}%</span>
+              </div>
+              <div class="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] muted">
+                <span>Trong <strong class="text-brand-700">{{ p.invoice_items_count }}</strong> bill</span>
+                <button type="button" class="font-bold text-teal-700 hover:underline" @click="edit(p)">
+                  {{ p.aliases?.length || 0 }} alias
+                </button>
+                <Link
+                  v-if="p.source_invoice"
+                  :href="`/invoices/${p.source_invoice.id}`"
+                  class="font-bold text-brand-600 hover:underline"
+                >
+                  HĐ #{{ p.source_invoice.receipt_code || p.source_invoice.id }}
+                </Link>
+              </div>
+            </div>
+            <div class="flex shrink-0 items-center gap-1.5">
+              <button type="button" class="icon-btn" title="Sửa sản phẩm & alias" aria-label="Sửa sản phẩm" @click="edit(p)">
+                <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9" /><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z" /></svg>
+              </button>
+              <button type="button" class="icon-btn icon-btn-danger" title="Xóa sản phẩm" aria-label="Xóa sản phẩm" @click="remove(p)">
+                <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6" /><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6" /><path d="M10 11v6" /><path d="M14 11v6" /></svg>
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div v-if="visibleProducts.length" class="hidden overflow-x-auto md:block">
         <table class="data-table">
           <thead>
             <tr>
@@ -162,9 +201,19 @@ function setAuto(value) {
               </td>
               <td class="text-right font-bold tabular-nums text-brand-700">{{ p.invoice_items_count }}</td>
               <td>
-                <span :class="p.is_auto_created ? 'badge-amber' : 'badge-green'" class="badge">
-                  {{ p.is_auto_created ? 'AI tạo' : 'Thủ công' }}
-                </span>
+                <div class="flex flex-col items-start gap-1">
+                  <span :class="p.is_auto_created ? 'badge-amber' : 'badge-green'" class="badge">
+                    {{ p.is_auto_created ? 'AI tạo' : 'Thủ công' }}
+                  </span>
+                  <Link
+                    v-if="p.source_invoice"
+                    :href="`/invoices/${p.source_invoice.id}`"
+                    class="inline-flex max-w-[160px] items-center gap-1 truncate text-[11px] font-bold text-brand-600 hover:underline"
+                    :title="`Tạo từ hóa đơn #${p.source_invoice.receipt_code || p.source_invoice.id}${p.source_invoice.supplier_name ? ' · ' + p.source_invoice.supplier_name : ''}`"
+                  >
+                    <span class="truncate">HĐ #{{ p.source_invoice.receipt_code || p.source_invoice.id }}</span>
+                  </Link>
+                </div>
               </td>
               <td class="whitespace-nowrap text-right">
                 <div class="inline-flex items-center gap-1.5">
@@ -202,6 +251,21 @@ function setAuto(value) {
     </section>
 
     <CrudDrawer v-if="open" :title="editing ? 'Sửa sản phẩm' : 'Thêm sản phẩm'" subtitle="Tên chuẩn hóa và tên in trên bill" @close="open = false">
+      <div v-if="editing && current?.source_invoice" class="mb-4 flex items-center justify-between gap-3 rounded-xl border border-brand-200 bg-brand-50 px-3.5 py-2.5 text-xs">
+        <div class="min-w-0">
+          <div class="font-bold text-brand-700">
+            Tạo tự động từ hóa đơn #{{ current.source_invoice.receipt_code || current.source_invoice.id }}
+          </div>
+          <div class="mt-0.5 truncate text-[11px] muted">
+            {{ current.source_invoice.supplier_name || 'Chưa rõ nhà cung cấp' }}
+            <template v-if="current.source_invoice.issued_at"> · {{ date(current.source_invoice.issued_at) }}</template>
+          </div>
+        </div>
+        <Link :href="`/invoices/${current.source_invoice.id}`" class="shrink-0 font-bold text-brand-700 hover:underline">
+          Mở hóa đơn →
+        </Link>
+      </div>
+
       <form class="space-y-4" @submit.prevent="submit">
         <div>
           <label class="label">Nhóm hàng *</label>

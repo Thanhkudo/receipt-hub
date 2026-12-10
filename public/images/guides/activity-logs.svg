@@ -1,0 +1,89 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 360" fill="none" role="img" aria-label="Nhật ký Hoạt động · Theo dõi &amp; Đối chiếu thay đổi">
+  <defs>
+    <linearGradient id="hdr" x1="0" y1="0" x2="720" y2="0" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#0c2c26"/>
+      <stop offset="100%" stop-color="#113e35"/>
+    </linearGradient>
+    <linearGradient id="cta" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#168a73"/>
+      <stop offset="100%" stop-color="#0d5a4c"/>
+    </linearGradient>
+    <style>
+      .t { font-family: 'Plus Jakarta Sans', 'Segoe UI', system-ui, sans-serif; }
+      .m { font-family: 'JetBrains Mono', Consolas, monospace; }
+    </style>
+  </defs>
+  <rect width="720" height="360" rx="18" fill="#eff4f2"/>
+  <rect x="0.75" y="0.75" width="718.5" height="358.5" rx="17.25" stroke="#dde7e3" stroke-width="1.5"/>
+  <!-- Top Bar -->
+  <path d="M0 18C0 8.059 8.059 0 18 0H702C711.941 0 720 8.059 720 18V46H0V18Z" fill="url(#hdr)"/>
+  <circle cx="22" cy="23" r="5" fill="#3ec9a7"/>
+  <text x="36" y="27" class="t" font-size="13" font-weight="800" fill="#ffffff">Nhật ký Hoạt động · Theo dõi &amp; Đối chiếu thay đổi</text>
+  <rect x="556" y="12" width="146" height="22" rx="11" fill="#091e1a" fill-opacity="0.55" stroke="#3ec9a7" stroke-opacity="0.35"/>
+  <text x="629" y="26.5" text-anchor="middle" class="m" font-size="10.5" font-weight="700" fill="#3ec9a7">Nhật ký</text>
+  
+    <!-- Top 3 KPI mini cards -->
+    <rect x="20" y="62" width="134" height="62" rx="12" fill="#ffffff" stroke="#dde7e3"/>
+    <rect x="20" y="62" width="134" height="4" rx="2" fill="#0f6e5d"/>
+    <text x="32" y="84" class="t" font-size="8.5" font-weight="800" fill="#627a74">HÔM NAY</text>
+    <text x="32" y="109" class="t" font-size="18" font-weight="800" fill="#0d5a4c">128</text>
+
+    <rect x="164" y="62" width="134" height="62" rx="12" fill="#ffffff" stroke="#dde7e3"/>
+    <rect x="164" y="62" width="134" height="4" rx="2" fill="#1f8a98"/>
+    <text x="176" y="84" class="t" font-size="8.5" font-weight="800" fill="#627a74">QUÉT AI HÔM NAY</text>
+    <text x="176" y="109" class="t" font-size="18" font-weight="800" fill="#0f211e">42</text>
+
+    <rect x="308" y="62" width="134" height="62" rx="12" fill="#ffffff" stroke="#dde7e3"/>
+    <rect x="308" y="62" width="134" height="4" rx="2" fill="#e08e24"/>
+    <text x="320" y="84" class="t" font-size="8.5" font-weight="800" fill="#627a74">CẢNH BÁO / LỖI</text>
+    <text x="320" y="109" class="t" font-size="18" font-weight="800" fill="#9a5808">3</text>
+
+    <!-- Left event log table -->
+    <rect x="20" y="134" width="422" height="206" rx="12" fill="#ffffff" stroke="#dde7e3"/>
+    <circle cx="40" cy="156" r="11" fill="#0f6e5d"/><text x="40" y="160" text-anchor="middle" class="t" font-size="11" font-weight="800" fill="#ffffff">1</text>
+    <text x="58" y="160" class="t" font-size="11.5" font-weight="800" fill="#0f211e">Lọc nhanh &amp; Bấm từng dòng xem chi tiết</text>
+    <rect x="32" y="170" width="68" height="20" rx="10" fill="#f5f9f7" stroke="#dde7e3"/><text x="66" y="183.5" text-anchor="middle" class="t" font-size="10" font-weight="700" fill="#354e49">Xác thực</text>
+    <rect x="106" y="170" width="64" height="20" rx="10" fill="#0f6e5d" stroke="#0f6e5d"/><text x="138" y="183.5" text-anchor="middle" class="t" font-size="10" font-weight="700" fill="#ffffff">Quét AI</text>
+    <rect x="176" y="170" width="66" height="20" rx="10" fill="#f5f9f7" stroke="#dde7e3"/><text x="209" y="183.5" text-anchor="middle" class="t" font-size="10" font-weight="700" fill="#354e49">Hóa đơn</text>
+    <rect x="248" y="170" width="108" height="20" rx="10" fill="#fdf1d9" stroke="#dde7e3"/><text x="302" y="183.5" text-anchor="middle" class="t" font-size="10" font-weight="700" fill="#9a5808">⚠ Cảnh báo &amp; Lỗi</text>
+
+    <rect x="32" y="200" width="398" height="40" rx="8" fill="#effaf6" stroke="#b7e4d7"/>
+    <rect x="40" y="210" width="74" height="20" rx="10" fill="#e3f4f6" stroke="#dde7e3"/><text x="77" y="223.5" text-anchor="middle" class="t" font-size="10" font-weight="700" fill="#155e68">Cập nhật</text>
+    <text x="122" y="218" class="t" font-size="10.5" font-weight="800" fill="#0f211e">Cập nhật hóa đơn: #8060</text>
+    <text x="122" y="232" class="t" font-size="9" fill="#0f6e5d">2 trường thay đổi · 192.168.1.12</text>
+
+    <rect x="32" y="248" width="398" height="36" rx="8" fill="#ffffff" stroke="#dde7e3"/>
+    <rect x="40" y="256" width="74" height="20" rx="10" fill="#def4ec" stroke="#dde7e3"/><text x="77" y="269.5" text-anchor="middle" class="t" font-size="10" font-weight="700" fill="#0d5a4c">Quét AI</text>
+    <text x="122" y="269" class="t" font-size="10" font-weight="700" fill="#0f211e">Quét hóa đơn thành công tại Berlin Mitte</text>
+
+    <rect x="32" y="292" width="398" height="36" rx="8" fill="#fff4f4" stroke="#f5c6c6"/>
+    <rect x="40" y="300" width="74" height="20" rx="10" fill="#fdf1d9" stroke="#dde7e3"/><text x="77" y="313.5" text-anchor="middle" class="t" font-size="10" font-weight="700" fill="#9a5808">Cảnh báo</text>
+    <text x="122" y="313" class="t" font-size="10" font-weight="700" fill="#b42d2d">Đăng nhập thất bại: user@congty.com</text>
+
+    <line x1="446" y1="220" x2="466" y2="220" stroke="#168a73" stroke-width="2.2" stroke-linecap="round"/><path d="M462 215 L470 220 L462 225" stroke="#168a73" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+
+    <!-- Right detail drawer -->
+    <rect x="476" y="62" width="224" height="278" rx="12" fill="#ffffff" stroke="#b7e4d7"/>
+    <rect x="476" y="62" width="224" height="38" rx="12" fill="#f5f9f7"/>
+    <circle cx="496" cy="81" r="11" fill="#1f8a98"/><text x="496" y="85" text-anchor="middle" class="t" font-size="11" font-weight="800" fill="#ffffff">2</text>
+    <text x="514" y="85" class="t" font-size="11" font-weight="800" fill="#0f211e">Ngăn kéo đối chiếu</text>
+
+    <text x="490" y="120" class="t" font-size="9" font-weight="800" fill="#627a74">SO SÁNH TRƯỚC → SAU</text>
+    <rect x="490" y="128" width="196" height="58" rx="9" fill="#f5f9f7" stroke="#dde7e3"/>
+    <text x="500" y="146" class="t" font-size="9.5" font-weight="700" fill="#354e49">Trạng thái hóa đơn</text>
+    <rect x="500" y="154" width="52" height="20" rx="5" fill="#fff4f4"/>
+    <text x="526" y="168" text-anchor="middle" class="t" font-size="9" font-weight="700" fill="#b42d2d">Nháp</text>
+    <text x="562" y="168" class="t" font-size="10" font-weight="800" fill="#627a74">→</text>
+    <rect x="576" y="154" width="96" height="20" rx="5" fill="#def4ec"/>
+    <text x="624" y="168" text-anchor="middle" class="t" font-size="9" font-weight="800" fill="#0d5a4c">Đã xác nhận</text>
+
+    <rect x="490" y="198" width="196" height="62" rx="9" fill="#091e1a"/>
+    <text x="500" y="216" class="m" font-size="8.5" fill="#3ec9a7">IP · METHOD · JSON</text>
+    <text x="500" y="232" class="m" font-size="8.5" fill="#def4ec">PATCH /invoices/42</text>
+    <text x="500" y="248" class="m" font-size="8.5" fill="#b7e4d7">Mật khẩu luôn tự che ***</text>
+
+    <rect x="490" y="274" width="196" height="52" rx="9" fill="#fffaf0" stroke="#f3d7a4"/>
+    <text x="502" y="295" class="t" font-size="9.5" font-weight="800" fill="#9a5808">Dọn nhật ký cũ định kỳ</text>
+    <text x="502" y="312" class="t" font-size="8.8" fill="#627a74">Giữ lại 30 / 60 / 90 / 180 ngày</text>
+  
+</svg>

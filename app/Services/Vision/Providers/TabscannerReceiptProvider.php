@@ -297,11 +297,8 @@ final class TabscannerReceiptProvider implements ReceiptVisionProviderInterface
             if ($cleanRaw === '') {
                 $cleanRaw = $rawDesc;
             }
-            $cleanNormalized = $this->cleanString($entry['descClean'] ?? null);
-            if ($cleanNormalized !== null) {
-                $cleanNormalized = trim((string) preg_replace('/\s+[AB]W?\s*$/', '', $cleanNormalized)) ?: $cleanNormalized;
-            }
-            $normalized = $cleanNormalized ?? $cleanRaw;
+            // Giữ nguyên tên sản phẩm đúng như in trên bill (không dùng descClean do Tabscanner tự viết lại)
+            $normalized = $cleanRaw;
 
             if ($unitPrice === null && $lineTotal !== null && (float) $qty === 1.0) {
                 $unitPrice = $lineTotal;

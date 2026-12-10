@@ -17,6 +17,7 @@ use App\Models\Product;
 use App\Models\ProductCategory;
 use App\Models\Restaurant;
 use App\Models\Supplier;
+use App\Services\ActivityLogger;
 use App\Services\Receipts\PendingScanStore;
 use App\Services\Receipts\ReceiptMathAudit;
 use App\Services\Vision\VisionManager;
@@ -92,11 +93,39 @@ final class ReceiptScanController extends Controller
             throw $exception;
         } catch (RuntimeException $exception) {
             $this->pendingStore->safeDeleteImage($path);
+            ActivityLogger::log(
+                module: 'receipt',
+                action: 'scan_failed',
+                description: "Quét hóa đơn thất bại tại {$restaurant->name}",
+                subject: $restaurant,
+                properties: [
+                    'type' => $data['type'],
+                    'driver' => config('vision.driver'),
+                    'error' => $exception->getMessage(),
+                ],
+                level: 'warning',
+                companyId: $restaurant->company_id,
+                subjectLabel: $restaurant->name,
+            );
 
             return back()->withErrors(['image' => $exception->getMessage()]);
         } catch (InvalidArgumentException|JsonException $exception) {
             $this->pendingStore->safeDeleteImage($path);
             Log::warning('Receipt scan parsing failed', ['error' => $exception->getMessage()]);
+            ActivityLogger::log(
+                module: 'receipt',
+                action: 'scan_failed',
+                description: "Quét hóa đơn lỗi bóc tách dữ liệu tại {$restaurant->name}",
+                subject: $restaurant,
+                properties: [
+                    'type' => $data['type'],
+                    'driver' => config('vision.driver'),
+                    'error' => $exception->getMessage(),
+                ],
+                level: 'warning',
+                companyId: $restaurant->company_id,
+                subjectLabel: $restaurant->name,
+            );
 
             $message = str_contains($exception->getMessage(), 'Unknown Vision driver')
                 ? 'Cấu hình dịch vụ AI chưa hợp lệ. Vui lòng liên hệ quản trị viên.'
@@ -106,17 +135,52 @@ final class ReceiptScanController extends Controller
         } catch (\Throwable $exception) {
             $this->pendingStore->safeDeleteImage($path);
             Log::error('Unexpected error while scanning receipt', ['error' => $exception->getMessage()]);
+            ActivityLogger::log(
+                module: 'receipt',
+                action: 'scan_failed',
+                description: "Lỗi hệ thống khi quét hóa đơn tại {$restaurant->name}",
+                subject: $restaurant,
+                properties: [
+                    'type' => $data['type'],
+                    'driver' => config('vision.driver'),
+                    'error' => $exception->getMessage(),
+                ],
+                level: 'error',
+                companyId: $restaurant->company_id,
+                subjectLabel: $restaurant->name,
+            );
 
             return back()->withErrors(['image' => 'Đã xảy ra sự cố khi xử lý ảnh hóa đơn. Vui lòng thử quét lại sau ít giây.']);
         }
 
-        // 3. Lưu bản quét tạm theo scan_id độc lập (tự dọn bản quá giới hạn) và chuyển sang màn hình Đối soát kèm ?scan=...
+        // 3. Lưu bản quét tạm theo scan_id độc lập (tự dọn bản quá giới hạn), ghi nhận log và chuyển sang Đối soát kèm ?scan=...
         $record = $this->pendingStore->put($request, [
             'scan' => $scan,
             'image_path' => $path,
             'restaurant_id' => (int) $data['restaurant_id'],
             'type' => $data['type'],
         ]);
+
+        $receiptDto = $scan['receipt'] ?? null;
+        ActivityLogger::log(
+            module: 'receipt',
+            action: 'scan_success',
+            description: "Quét hóa đơn thành công tại {$restaurant->name}",
+            subject: $restaurant,
+            properties: array_filter([
+                'scan_id' => $record['scan_id'],
+                'type' => $data['type'],
+                'provider' => $scan['ai_provider'] ?? config('vision.driver'),
+                'model' => $scan['ai_model'] ?? null,
+                'items_count' => $receiptDto instanceof ParsedReceiptData ? count($receiptDto->items) : null,
+                'total_amount' => $receiptDto instanceof ParsedReceiptData ? $receiptDto->totalAmount : null,
+                'currency' => $receiptDto instanceof ParsedReceiptData ? $receiptDto->currency : null,
+                'supplier_name' => $receiptDto instanceof ParsedReceiptData ? $receiptDto->supplierName : null,
+                'is_duplicate' => (bool) ($scan['is_duplicate'] ?? false),
+            ], static fn (mixed $v): bool => $v !== null && $v !== ''),
+            companyId: $restaurant->company_id,
+            subjectLabel: $restaurant->name,
+        );
 
         return redirect()->route('receipts.review', ['scan' => $record['scan_id']]);
     }
@@ -263,6 +327,21 @@ final class ReceiptScanController extends Controller
         }
 
         $this->pendingStore->forget($request, $scanId, true);
+
+        ActivityLogger::log(
+            module: 'receipt',
+            action: 'discard_scan',
+            description: $restaurant !== null
+                ? "Hủy bản quét chờ đối soát tại {$restaurant->name}"
+                : 'Hủy bản quét chờ đối soát',
+            subject: $restaurant,
+            properties: array_filter([
+                'scan_id' => $scanId,
+                'type' => $pending['type'] ?? null,
+            ]),
+            companyId: $restaurant?->company_id,
+            subjectLabel: $restaurant?->name ?? $scanId,
+        );
 
         return redirect()->route('receipts.scan');
     }

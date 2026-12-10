@@ -3,6 +3,7 @@ declare(strict_types=1);
 
 namespace App\Models;
 
+use App\Models\Concerns\RecordsActivity;
 use App\Models\Concerns\TracksUserAudit;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -13,7 +14,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  */
 class Product extends Model
 {
-    use TracksUserAudit;
+    use RecordsActivity, TracksUserAudit;
 
     protected $fillable = [
         'category_id',
@@ -22,6 +23,7 @@ class Product extends Model
         'default_unit',
         'default_tax_rate',
         'is_auto_created',
+        'source_invoice_id',
         'created_by',
         'updated_by',
     ];
@@ -42,4 +44,7 @@ class Product extends Model
 
     /** Các dòng hóa đơn tham chiếu tới sản phẩm này. */
     public function invoiceItems(): HasMany { return $this->hasMany(InvoiceItem::class); }
+
+    /** Hóa đơn gốc đầu tiên đã tự động sinh ra sản phẩm này (null nếu tạo thủ công). */
+    public function sourceInvoice(): BelongsTo { return $this->belongsTo(Invoice::class, 'source_invoice_id'); }
 }

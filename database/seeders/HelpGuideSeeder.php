@@ -327,6 +327,30 @@ Module **Hướng dẫn sử dụng theo URL** cho phép bạn chủ động vi�
 > Lưu ý: Mọi thay đổi (tạo, sửa, bật/tắt, xóa) đều tự động làm mới bộ nhớ đệm (cache) ngay lập tức — người dùng chỉ cần bấm nút **Hướng dẫn** ở header là thấy nội dung mới nhất.
 MD,
             ],
+            [
+                'url_pattern' => '/activity-logs',
+                'title' => 'Hướng dẫn theo dõi Nhật ký Hoạt động Hệ thống',
+                'summary' => 'Tra cứu lịch sử đăng nhập, quét hóa đơn AI, thay đổi dữ liệu (Trước → Sau), lọc sự cố cảnh báo/lỗi và dọn nhật ký cũ.',
+                'sort_order' => 130,
+                'content' => <<<'MD'
+## 1. Mô tả chung
+Màn hình **Nhật ký hoạt động** ghi lại tự động toàn bộ thao tác quan trọng trong hệ thống: đăng nhập/đăng xuất/đăng nhập sai, quét hóa đơn AI thành công hay thất bại, lưu/chỉnh sửa/xóa hóa đơn, cập nhật danh mục, quản lý tài khoản và cấu hình hướng dẫn.
+
+![Sơ đồ theo dõi nhật ký hoạt động, lọc sự cố và đối chiếu thay đổi Trước → Sau](/images/guides/activity-logs.svg)
+
+## 2. Hướng dẫn thao tác từng bước
+1. **Xem nhanh tình hình qua 4 thẻ tổng quan:** Bấm trực tiếp vào thẻ **Hoạt động hôm nay**, **Lượt quét AI hôm nay** hoặc **Cảnh báo & Lỗi (7 ngày)** để lọc ngay các sự kiện cần kiểm tra.
+2. **Tìm kiếm & lọc 1 chạm:** Nhập tên/email người dùng, mã hóa đơn, mô tả thao tác hoặc địa chỉ IP vào ô tìm kiếm; bấm nhanh các thẻ **Xác thực**, **Quét AI**, **Hóa đơn**, **Danh mục**, **⚠ Cảnh báo & Lỗi** hoặc mốc **Hôm nay / 7 ngày / 30 ngày**.
+3. **Lọc sâu theo nhiều tiêu chí:** Bấm **Lọc nâng cao** để chọn cụ thể **Phân hệ**, **Hành động**, **Người thực hiện**, **Công ty liên quan** và khoảng **Từ ngày – Đến ngày**.
+4. **Xem chi tiết & so sánh thay đổi (Trước → Sau):** Bấm vào bất kỳ dòng nhật ký nào để mở ngăn kéo chi tiết ở bên phải — xem địa chỉ IP, đường dẫn HTTP, bảng so sánh từng trường **Giá trị cũ → Giá trị mới** và sao chép JSON khi cần kiểm tra kỹ thuật.
+5. **Dọn nhật ký cũ định kỳ:** Bấm nút **Dọn nhật ký cũ** ở góc trên bên phải và chọn mốc giữ lại (30 / 60 / 90 / 180 ngày) để giữ cơ sở dữ liệu gọn nhẹ.
+
+## 3. Lưu ý để thao tác đúng luồng
+> Lưu ý về bảo mật dữ liệu: Mật khẩu, mã bí mật và khóa API luôn được hệ thống **tự động che kín** trước khi lưu vào nhật ký.
+
+> Lưu ý: Bản thân thao tác **Dọn nhật ký cũ** cũng sẽ được ghi lại thành một dòng sự kiện cảnh báo để luôn giữ dấu vết kiểm toán minh bạch.
+MD,
+            ],
         ];
 
         foreach ($guides as $guide) {

@@ -24,6 +24,7 @@ const page = usePage();
 const authUser = computed(() => page.props.auth?.user || null);
 const canSelectAllCompanies = computed(() => Boolean(authUser.value?.has_global_access));
 const userCompanyId = computed(() => authUser.value?.company_id ?? null);
+const userRestaurantId = computed(() => authUser.value?.restaurant_id ?? null);
 const hasFixedCompany = computed(() => !canSelectAllCompanies.value && Boolean(userCompanyId.value));
 const fixedCompanyName = computed(
   () => authUser.value?.company_name || props.companies.find((c) => String(c.id) === String(userCompanyId.value))?.name || '',
@@ -31,14 +32,14 @@ const fixedCompanyName = computed(
 const ALLOWED_TYPES = ['image/jpeg', 'image/png', 'image/webp'];
 const ALLOWED_EXT = /\.(jpe?g|png|webp)$/i;
 
-const STORAGE_KEY = 'receipt_hub_scan_prefs_v1';
+const storageKey = computed(() => `receipt_hub_scan_prefs_v2_u${authUser.value?.id || 'guest'}`);
 
-/** Đọc thiết lập quét gần nhất từ localStorage (ép công ty theo tài khoản nếu user đã gắn công ty cố định). */
+/** Đọc thiết lập quét khởi tạo: ưu tiên tuyệt đối công ty và chi nhánh đã gắn của nhân viên đang đăng nhập. */
 function loadInitialPrefs() {
-  // 1. Đọc lựa chọn gần nhất từ localStorage (bỏ qua nếu JSON lỗi hoặc bị chặn)
+  // 1. Đọc lựa chọn gần nhất của đúng tài khoản hiện tại từ localStorage
   let saved = {};
   try {
-    saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}') || {};
+    saved = JSON.parse(localStorage.getItem(storageKey.value) || '{}') || {};
   } catch {
     saved = {};
   }
@@ -50,11 +51,17 @@ function loadInitialPrefs() {
       ? saved.company_id
       : (props.companies.length === 1 ? props.companies[0].id : ''));
 
-  // 3. Tự chọn chi nhánh tương ứng với công ty đang chọn (ưu tiên chi nhánh lưu trước đó)
+  // 3. Tự động chọn sẵn chi nhánh của nhân viên đang đăng nhập (ưu tiên cao nhất);
+  //    nếu tài khoản chưa gắn chi nhánh thì lấy từ lần quét trước hoặc chi nhánh duy nhất của công ty
   const matchingBranches = props.restaurants.filter((r) => String(r.company_id) === String(companyId));
-  let restaurantId = matchingBranches.some((r) => String(r.id) === String(saved.restaurant_id))
-    ? saved.restaurant_id
-    : (matchingBranches.length === 1 ? matchingBranches[0].id : '');
+  let restaurantId = '';
+  if (userRestaurantId.value && matchingBranches.some((r) => String(r.id) === String(userRestaurantId.value))) {
+    restaurantId = userRestaurantId.value;
+  } else if (matchingBranches.some((r) => String(r.id) === String(saved.restaurant_id))) {
+    restaurantId = saved.restaurant_id;
+  } else if (matchingBranches.length === 1) {
+    restaurantId = matchingBranches[0].id;
+  }
 
   // 4. Trả về bộ thiết lập khởi tạo hợp lệ cho form quét
   return {
@@ -91,6 +98,7 @@ const clientError = ref('');
 const maxFileMb = computed(() => Number(props.vision?.maxFileMb || 15));
 const branches = computed(() => props.restaurants.filter((r) => String(r.company_id) === String(form.company_id)));
 const selectedBranch = computed(() => branches.value.find((r) => String(r.id) === String(form.restaurant_id)) || null);
+const isUserDefaultBranch = computed(() => Boolean(userRestaurantId.value && String(form.restaurant_id) === String(userRestaurantId.value)));
 const canSubmit = computed(() => Boolean(form.restaurant_id && form.image && props.vision?.configured && !form.processing));
 const errorMessages = computed(() => {
   const list = [];
@@ -105,7 +113,7 @@ watch(
   () => [form.company_id, form.restaurant_id, form.type, form.language, autoEnhance.value],
   ([company_id, restaurant_id, type, language, autoEnhanceVal]) => {
     try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify({ company_id, restaurant_id, type, language, autoEnhance: autoEnhanceVal }));
+      localStorage.setItem(storageKey.value, JSON.stringify({ company_id, restaurant_id, type, language, autoEnhance: autoEnhanceVal }));
     } catch {
       // Ignore storage quota errors
     }
@@ -335,12 +343,21 @@ onBeforeUnmount(() => {
       </Link>
     </template>
 
-    <!-- 3-step workflow indicator -->
-    <div class="mb-6 grid grid-cols-3 gap-2 rounded-2xl border border-line bg-white p-2 sm:gap-3 sm:p-2.5">
+    <!-- Chỉ báo tiến trình: gọn 1 dòng trên mobile, đủ 3 bước trên màn hình rộng -->
+    <div class="mb-4 flex items-center justify-between gap-2 rounded-2xl border border-line bg-white px-3.5 py-2.5 sm:hidden">
+      <div class="flex min-w-0 items-center gap-2">
+        <span class="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-brand-600 text-xs font-extrabold text-white">1</span>
+        <span class="truncate text-xs font-extrabold text-brand-700">Bước 1/3 · Chụp hoặc tải ảnh</span>
+      </div>
+      <span v-if="selectedBranch" class="max-w-[130px] truncate rounded-md bg-brand-50 px-2 py-0.5 text-[11px] font-bold text-brand-700">
+        {{ selectedBranch.name }}
+      </span>
+    </div>
+    <div class="mb-6 hidden grid-cols-3 gap-3 rounded-2xl border border-line bg-white p-2.5 sm:grid">
       <div class="flex items-center gap-2.5 rounded-xl bg-brand-50 px-3 py-2">
         <span class="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-brand-600 text-xs font-extrabold text-white">1</span>
         <div class="min-w-0">
-          <div class="truncate text-xs font-extrabold text-brand-700 sm:text-sm">Chụp / Tải ảnh bill</div>
+          <div class="truncate text-sm font-extrabold text-brand-700">Chụp / Tải ảnh bill</div>
           <div class="hidden truncate text-[11px] text-brand-600/80 md:block">Chọn ảnh và chi nhánh phát sinh</div>
         </div>
       </div>
@@ -350,14 +367,14 @@ onBeforeUnmount(() => {
           :class="form.processing ? 'bg-brand-600 text-white animate-pulse' : 'bg-surface-soft text-muted'"
         >2</span>
         <div class="min-w-0">
-          <div class="truncate text-xs font-bold sm:text-sm" :class="form.processing ? 'text-brand-700' : 'text-ink-2'">AI phân tích</div>
+          <div class="truncate text-sm font-bold" :class="form.processing ? 'text-brand-700' : 'text-ink-2'">AI phân tích</div>
           <div class="hidden truncate text-[11px] muted md:block">Đọc chữ, thuế, NCC &amp; sản phẩm</div>
         </div>
       </div>
       <div class="flex items-center gap-2.5 rounded-xl px-3 py-2">
         <span class="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-surface-soft text-xs font-extrabold text-muted">3</span>
         <div class="min-w-0">
-          <div class="truncate text-xs font-bold text-ink-2 sm:text-sm">Đối soát &amp; Lưu</div>
+          <div class="truncate text-sm font-bold text-ink-2">Đối soát &amp; Lưu</div>
           <div class="hidden truncate text-[11px] muted md:block">Kiểm tra chéo và xác nhận lưu</div>
         </div>
       </div>
@@ -397,23 +414,23 @@ onBeforeUnmount(() => {
               <p class="text-xs muted">Chụp trực tiếp bằng camera, tải ảnh hoặc dán bằng <kbd class="kbd-chip">Ctrl+V</kbd></p>
             </div>
           </div>
-          <div class="flex items-center gap-2">
-            <button type="button" class="btn-soft !px-3 !py-1.5 text-xs" :disabled="form.processing" @click="openCamera">
+          <div class="items-center gap-2" :class="preview ? 'flex' : 'hidden sm:flex'">
+            <button type="button" class="btn-soft !min-h-0 !px-3 !py-1.5 text-xs" :disabled="form.processing" @click="openCamera">
               <svg class="h-3.5 w-3.5 text-brand-600" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z" /><circle cx="12" cy="13" r="4" /></svg>
               <span>Chụp ảnh</span>
             </button>
-            <button type="button" class="btn-soft !px-3 !py-1.5 text-xs" :disabled="form.processing" @click="fileInput?.click()">
+            <button type="button" class="btn-soft !min-h-0 !px-3 !py-1.5 text-xs" :disabled="form.processing" @click="fileInput?.click()">
               <svg class="h-3.5 w-3.5 text-brand-600" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" /><polyline points="17 8 12 3 7 8" /><line x1="12" y1="3" x2="12" y2="15" /></svg>
               <span>Chọn file</span>
             </button>
           </div>
         </div>
 
-        <div class="flex-1 p-4 sm:p-5">
+        <div class="flex-1 p-3.5 sm:p-5">
           <!-- Preview State -->
           <div v-if="preview" class="relative overflow-hidden rounded-2xl border border-brand-800 bg-brand-950">
-            <div class="relative flex min-h-[380px] max-h-[520px] items-center justify-center overflow-hidden p-4 sm:p-6">
-              <img :src="preview" alt="Ảnh hóa đơn đã chọn" class="max-h-[460px] max-w-full rounded-xl bg-white object-contain shadow-2xl" />
+            <div class="relative flex min-h-[240px] max-h-[380px] items-center justify-center overflow-hidden p-3 sm:min-h-[380px] sm:max-h-[520px] sm:p-6">
+              <img :src="preview" alt="Ảnh hóa đơn đã chọn" class="max-h-[340px] max-w-full rounded-xl bg-white object-contain shadow-2xl sm:max-h-[460px]" />
 
               <!-- Live AI Scan Beam Overlay -->
               <div v-if="form.processing" class="absolute inset-0 flex flex-col items-center justify-center bg-brand-950/65 backdrop-blur-[1.5px]">
@@ -453,7 +470,7 @@ onBeforeUnmount(() => {
           <!-- Empty Capture Studio State -->
           <div
             v-else
-            class="group relative flex min-h-[380px] cursor-pointer flex-col items-center justify-center overflow-hidden rounded-2xl border-2 border-dashed p-6 text-center transition-all sm:min-h-[420px] sm:p-10"
+            class="group relative flex min-h-[245px] cursor-pointer flex-col items-center justify-center overflow-hidden rounded-2xl border-2 border-dashed p-5 text-center transition-all sm:min-h-[400px] sm:p-10"
             :class="isDragging
               ? 'border-brand-600 bg-brand-100/70 scale-[0.995]'
               : 'border-line-strong bg-gradient-to-b from-surface-soft to-brand-50/70 hover:border-brand-400 hover:bg-brand-50'"
@@ -463,33 +480,33 @@ onBeforeUnmount(() => {
             @drop="onDrop"
           >
             <!-- Subtle viewfinder corners -->
-            <span class="pointer-events-none absolute left-4 top-4 h-5 w-5 rounded-tl-md border-l-2 border-t-2 border-brand-200"></span>
-            <span class="pointer-events-none absolute right-4 top-4 h-5 w-5 rounded-tr-md border-r-2 border-t-2 border-brand-200"></span>
-            <span class="pointer-events-none absolute bottom-4 left-4 h-5 w-5 rounded-bl-md border-b-2 border-l-2 border-brand-200"></span>
-            <span class="pointer-events-none absolute bottom-4 right-4 h-5 w-5 rounded-br-md border-b-2 border-r-2 border-brand-200"></span>
+            <span class="pointer-events-none absolute left-3.5 top-3.5 h-4 w-4 rounded-tl-md border-l-2 border-t-2 border-brand-200 sm:left-4 sm:top-4 sm:h-5 sm:w-5"></span>
+            <span class="pointer-events-none absolute right-3.5 top-3.5 h-4 w-4 rounded-tr-md border-r-2 border-t-2 border-brand-200 sm:right-4 sm:top-4 sm:h-5 sm:w-5"></span>
+            <span class="pointer-events-none absolute bottom-3.5 left-3.5 h-4 w-4 rounded-bl-md border-b-2 border-l-2 border-brand-200 sm:bottom-4 sm:left-4 sm:h-5 sm:w-5"></span>
+            <span class="pointer-events-none absolute bottom-3.5 right-3.5 h-4 w-4 rounded-br-md border-b-2 border-r-2 border-brand-200 sm:bottom-4 sm:right-4 sm:h-5 sm:w-5"></span>
 
-            <div class="mb-5 flex h-16 w-16 items-center justify-center rounded-2xl bg-white text-brand-600 shadow-md shadow-brand-900/10 ring-1 ring-line transition-transform duration-200 group-hover:-translate-y-0.5">
-              <svg class="h-8 w-8" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <div class="mb-3.5 flex h-13 w-13 items-center justify-center rounded-2xl bg-white text-brand-600 shadow-md shadow-brand-900/10 ring-1 ring-line transition-transform duration-200 group-hover:-translate-y-0.5 sm:mb-5 sm:h-16 sm:w-16">
+              <svg class="h-7 w-7 sm:h-8 sm:w-8" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
                 <path d="M6 2h12v20l-3-2-3 2-3-2-3 2V2z" />
                 <path d="M9 7h6" /><path d="M9 11h6" /><path d="M9 15h3" />
               </svg>
             </div>
 
-            <h3 class="text-lg font-extrabold tracking-tight text-ink">Chụp ảnh hoặc thả hóa đơn vào đây</h3>
-            <p class="mt-1.5 max-w-md text-sm muted">Hỗ trợ bill siêu thị Đức (<em>Kassenbon</em>) và hóa đơn tiếng Việt. Tự động nhận diện mặt hàng, thuế và nhà cung cấp.</p>
+            <h3 class="text-base font-extrabold tracking-tight text-ink sm:text-lg">Chụp ảnh hoặc tải hóa đơn</h3>
+            <p class="mt-1 max-w-md text-xs leading-5 muted sm:mt-1.5 sm:text-sm">Hỗ trợ bill siêu thị Đức (<em>Kassenbon</em>) và hóa đơn tiếng Việt. Tự động nhận diện mặt hàng, thuế và nhà cung cấp.</p>
 
-            <div class="mt-6 flex w-full max-w-sm flex-col gap-2.5 sm:flex-row sm:justify-center" @click.stop>
-              <button type="button" class="btn-primary min-h-[44px] flex-1" @click="openCamera">
-                <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z" /><circle cx="12" cy="13" r="4" /></svg>
-                <span>Chụp ảnh bill</span>
+            <div class="mt-5 grid w-full max-w-sm grid-cols-2 gap-2.5 sm:mt-6" @click.stop>
+              <button type="button" class="btn-primary min-h-[46px] px-3 text-xs sm:text-sm" @click="openCamera">
+                <svg class="h-4 w-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z" /><circle cx="12" cy="13" r="4" /></svg>
+                <span>Chụp ảnh</span>
               </button>
-              <button type="button" class="btn-soft min-h-[44px] flex-1" @click="fileInput?.click()">
-                <svg class="h-4 w-4 text-brand-600" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" /><polyline points="17 8 12 3 7 8" /><line x1="12" y1="3" x2="12" y2="15" /></svg>
-                <span>Tải ảnh từ máy</span>
+              <button type="button" class="btn-soft min-h-[46px] px-3 text-xs sm:text-sm" @click="fileInput?.click()">
+                <svg class="h-4 w-4 shrink-0 text-brand-600" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" /><polyline points="17 8 12 3 7 8" /><line x1="12" y1="3" x2="12" y2="15" /></svg>
+                <span>Chọn từ máy</span>
               </button>
             </div>
 
-            <div class="mt-6 flex flex-wrap items-center justify-center gap-2 text-[11px] font-semibold muted">
+            <div class="mt-4 flex flex-wrap items-center justify-center gap-2 text-[11px] font-semibold muted sm:mt-6">
               <span class="rounded-full bg-white/90 px-2.5 py-1 ring-1 ring-line">JPG · PNG · WebP</span>
               <span class="rounded-full bg-white/90 px-2.5 py-1 ring-1 ring-line">Tối đa {{ vision.maxFileMb }} MB</span>
               <span class="hidden rounded-full bg-white/90 px-2.5 py-1 ring-1 ring-line sm:inline">Dán trực tiếp Ctrl+V</span>
@@ -589,9 +606,14 @@ onBeforeUnmount(() => {
                 Công ty này chưa có chi nhánh hoạt động.
                 <Link href="/restaurants" class="font-bold text-brand-600 hover:underline">Tạo chi nhánh ngay →</Link>
               </p>
-              <p v-else-if="selectedBranch?.address" class="mt-1.5 flex items-center gap-1.5 text-xs muted">
-                <svg class="h-3.5 w-3.5 shrink-0 text-brand-600" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z" /><circle cx="12" cy="10" r="3" /></svg>
-                <span class="truncate">{{ selectedBranch.address }}</span>
+              <p v-else-if="selectedBranch?.address || isUserDefaultBranch" class="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs muted">
+                <span v-if="isUserDefaultBranch" class="inline-flex items-center gap-1 rounded-md bg-brand-50 px-1.5 py-0.5 text-[11px] font-bold text-brand-700 ring-1 ring-brand-200">
+                  ✓ Chi nhánh của bạn
+                </span>
+                <span v-if="selectedBranch?.address" class="inline-flex min-w-0 items-center gap-1">
+                  <svg class="h-3.5 w-3.5 shrink-0 text-brand-600" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z" /><circle cx="12" cy="10" r="3" /></svg>
+                  <span class="truncate">{{ selectedBranch.address }}</span>
+                </span>
               </p>
               <p v-if="form.errors.restaurant_id" class="error">{{ form.errors.restaurant_id }}</p>
             </div>
@@ -662,6 +684,30 @@ onBeforeUnmount(() => {
           </div>
         </div>
       </aside>
+
+      <!-- Thanh quét nổi tức thì trên mobile ngay khi đã có ảnh bill (không cần cuộn xuống) -->
+      <div
+        v-if="preview"
+        class="sticky bottom-[74px] z-20 xl:hidden"
+      >
+        <div class="panel flex items-center justify-between gap-3 border-brand-200 bg-white/96 p-3 shadow-xl backdrop-blur-md">
+          <div class="min-w-0">
+            <div class="truncate text-xs font-extrabold text-ink">
+              {{ selectedBranch?.name || 'Chưa chọn chi nhánh' }}
+            </div>
+            <div class="text-[11px] muted">
+              {{ form.type === 'buy' ? 'Mua vào' : 'Bán ra' }} · {{ imageMeta.size || 'Sẵn sàng quét' }}
+            </div>
+          </div>
+          <button type="submit" class="btn-primary shrink-0 px-4 py-2.5 text-xs sm:text-sm" :disabled="!canSubmit">
+            <svg v-if="form.processing" class="h-4 w-4 animate-spin" viewBox="0 0 24 24" fill="none">
+              <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="3" />
+              <path class="opacity-95" fill="currentColor" d="M4 12a8 8 0 018-8v3a5 5 0 00-5 5H4z" />
+            </svg>
+            <span>{{ form.processing ? 'Đang quét…' : 'Bắt đầu quét →' }}</span>
+          </button>
+        </div>
+      </div>
     </form>
 
     <CameraCaptureModal

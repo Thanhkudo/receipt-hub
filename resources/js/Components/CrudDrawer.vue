@@ -23,21 +23,26 @@ onMounted(() => window.addEventListener('keydown', handleKeydown));
 onBeforeUnmount(() => window.removeEventListener('keydown', handleKeydown));
 </script>
 <template>
-  <div class="fixed inset-0 z-50 flex justify-end bg-brand-950/45 backdrop-blur-[2px]" @click.self="emit('close')">
+  <div class="fixed inset-0 z-50 flex items-end justify-end bg-brand-950/45 backdrop-blur-[2px] sm:items-stretch" @click.self="emit('close')">
     <div
-      :class="size === 'lg' ? 'max-w-2xl' : 'max-w-lg'"
-      class="animate-drawer-slide flex h-full w-full flex-col border-l border-line bg-white shadow-2xl"
+      :class="size === 'lg' ? 'sm:max-w-2xl' : 'sm:max-w-lg'"
+      class="animate-sheet-up sm:animate-drawer-slide flex max-h-[92dvh] w-full flex-col overflow-hidden rounded-t-3xl border-t border-line bg-white shadow-2xl sm:h-full sm:max-h-none sm:rounded-none sm:border-l sm:border-t-0"
     >
-      <div class="flex items-start justify-between gap-3 border-b border-line bg-gradient-to-r from-surface-soft to-white px-6 py-5">
+      <!-- Thanh kéo nhận diện bottom-sheet trên điện thoại -->
+      <div class="flex justify-center pt-2.5 pb-0.5 sm:hidden">
+        <span class="h-1.5 w-11 rounded-full bg-line-strong"></span>
+      </div>
+
+      <div class="flex items-start justify-between gap-3 border-b border-line bg-gradient-to-r from-surface-soft to-white px-5 py-4 sm:px-6 sm:py-5">
         <div class="min-w-0">
-          <h2 class="text-lg font-extrabold tracking-tight text-ink sm:text-xl">{{ title }}</h2>
-          <p v-if="subtitle" class="mt-1 text-xs leading-5 muted sm:text-sm">{{ subtitle }}</p>
+          <h2 class="text-base font-extrabold tracking-tight text-ink sm:text-xl">{{ title }}</h2>
+          <p v-if="subtitle" class="mt-0.5 text-xs leading-5 muted sm:mt-1 sm:text-sm">{{ subtitle }}</p>
         </div>
         <div class="flex shrink-0 items-center gap-2">
           <span class="kbd-chip hidden sm:inline-flex">ESC</span>
           <button
             type="button"
-            class="flex h-8 w-8 items-center justify-center rounded-xl border border-line bg-white text-muted transition hover:border-brand-200 hover:bg-brand-50 hover:text-brand-600"
+            class="flex h-9 w-9 items-center justify-center rounded-xl border border-line bg-white text-muted transition hover:border-brand-200 hover:bg-brand-50 hover:text-brand-600 sm:h-8 sm:w-8"
             aria-label="Đóng"
             @click="emit('close')"
           >
@@ -45,7 +50,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', handleKeydown));
           </button>
         </div>
       </div>
-      <div class="flex-1 overflow-y-auto p-6">
+      <div class="flex-1 overflow-y-auto p-5 pb-[max(1.5rem,env(safe-area-inset-bottom))] sm:p-6">
         <slot />
       </div>
     </div>

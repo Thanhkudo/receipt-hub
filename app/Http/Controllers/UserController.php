@@ -7,6 +7,7 @@ namespace App\Http\Controllers;
 use App\Enums\UserRole;
 use App\Http\Requests\UserRequest;
 use App\Models\Company;
+use App\Models\Restaurant;
 use App\Models\User;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -29,7 +30,7 @@ final class UserController extends Controller
 
         $users = User::query()
             ->where('role', UserRole::User)
-            ->with(['company:id,name', 'creator:id,name', 'updater:id,name'])
+            ->with(['company:id,name', 'restaurant:id,company_id,name', 'creator:id,name', 'updater:id,name'])
             ->orderBy('name')
             ->get()
             ->map(fn (User $u): array => [
@@ -38,6 +39,8 @@ final class UserController extends Controller
                 'email' => $u->email,
                 'company_id' => $u->company_id,
                 'company' => $u->company ? ['id' => $u->company->id, 'name' => $u->company->name] : null,
+                'restaurant_id' => $u->restaurant_id,
+                'restaurant' => $u->restaurant ? ['id' => $u->restaurant->id, 'name' => $u->restaurant->name] : null,
                 'is_active' => $u->is_active,
                 'creator' => $u->creator ? ['id' => $u->creator->id, 'name' => $u->creator->name] : null,
                 'updater' => $u->updater ? ['id' => $u->updater->id, 'name' => $u->updater->name] : null,
@@ -48,6 +51,7 @@ final class UserController extends Controller
         return Inertia::render('Users/Index', [
             'users' => $users,
             'companies' => Company::query()->orderBy('name')->get(['id', 'name', 'code', 'is_active']),
+            'restaurants' => Restaurant::query()->orderBy('name')->get(['id', 'company_id', 'name', 'is_active']),
         ]);
     }
 
@@ -63,6 +67,7 @@ final class UserController extends Controller
             'email' => $data['email'],
             'role' => UserRole::User,
             'company_id' => (int) $data['company_id'],
+            'restaurant_id' => isset($data['restaurant_id']) ? (int) $data['restaurant_id'] : null,
             'password' => $data['password'],
             'is_active' => (bool) ($data['is_active'] ?? true),
         ]);
@@ -78,10 +83,16 @@ final class UserController extends Controller
         abort_if($user->isSuperadmin(), 403);
 
         $data = $request->validated();
+        $newCompanyId = (int) $data['company_id'];
+        $restaurantId = array_key_exists('restaurant_id', $data)
+            ? ($data['restaurant_id'] !== null ? (int) $data['restaurant_id'] : null)
+            : ($newCompanyId === (int) $user->company_id ? $user->restaurant_id : null);
+
         $payload = [
             'name' => trim((string) $data['name']),
             'email' => $data['email'],
-            'company_id' => (int) $data['company_id'],
+            'company_id' => $newCompanyId,
+            'restaurant_id' => $restaurantId,
             'is_active' => array_key_exists('is_active', $data) ? (bool) $data['is_active'] : $user->is_active,
         ];
 

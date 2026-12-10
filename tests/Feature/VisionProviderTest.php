@@ -177,9 +177,11 @@ TEXT;
         $this->assertSame('70.00', $result->paymentDetails['cash_given']);
         $this->assertSame('-3.86', $result->paymentDetails['change_amount']);
         $this->assertCount(2, $result->items);
-        $this->assertSame('Taschentücher', $result->items[0]->normalizedName);
+        $this->assertSame('G&G Taschentü', $result->items[0]->rawName);
+        $this->assertSame('G&G Taschentü', $result->items[0]->normalizedName);
         $this->assertSame('19.00', $result->items[0]->taxRate);
-        $this->assertSame('Bio Petersilie', $result->items[1]->normalizedName);
+        $this->assertSame('Bio E.Reg.Peter.TO', $result->items[1]->rawName);
+        $this->assertSame('Bio E.Reg.Peter.TO', $result->items[1]->normalizedName);
         $this->assertSame('7.00', $result->items[1]->taxRate);
         $this->assertSame('1.49', $result->items[1]->unitPrice);
 
@@ -509,9 +511,11 @@ TEXT;
         $this->assertSame('70.00', $result->paymentDetails['cash_given']);
         $this->assertSame('-3.86', $result->paymentDetails['change_amount']);
         $this->assertCount(2, $result->items);
-        $this->assertSame('Bio Petersilie', $result->items[0]->normalizedName);
+        $this->assertSame('Bio E.Reg.Peter.TO', $result->items[0]->rawName);
+        $this->assertSame('Bio E.Reg.Peter.TO', $result->items[0]->normalizedName);
         $this->assertSame('7.00', $result->items[0]->taxRate);
-        $this->assertSame('G&G Taschentücher', $result->items[1]->normalizedName);
+        $this->assertSame('G&G Taschentü', $result->items[1]->rawName);
+        $this->assertSame('G&G Taschentü', $result->items[1]->normalizedName);
         $this->assertSame('19.00', $result->items[1]->taxRate);
 
         Http::assertSent(fn ($req): bool => $req->method() === 'POST'
@@ -535,6 +539,65 @@ TEXT;
         $this->expectException(\RuntimeException::class);
         $this->expectExceptionMessage('Tài khoản Tabscanner đã hết lượt quét (gói miễn phí 200 lượt/tháng)');
         app(VisionManager::class)->driver()->analyze('bytes', 'image/jpeg', 'prompt');
+    }
+
+    public function test_gemini_and_openai_preserve_exact_bill_product_names(): void
+    {
+        $payload = $this->payload();
+        $payload['items'] = [
+            [
+                'raw_name' => 'G&G Eier BDH',
+                'normalized_name' => 'Eier Bodenhaltung',
+                'category_name' => 'Trứng & Sữa',
+                'category_slug' => 'trung-sua',
+                'quantity' => '1',
+                'unit' => 'pack',
+                'unit_price' => '2.49',
+                'tax_code' => 'A',
+                'tax_rate' => '7.00',
+                'line_total' => '2.49',
+            ],
+            [
+                'raw_name' => 'G&G Taschentü 1,65 € x 2',
+                'normalized_name' => 'G&G Taschentücher',
+                'category_name' => 'Đồ gia dụng',
+                'category_slug' => 'do-gia-dung',
+                'quantity' => '2',
+                'unit' => 'pcs',
+                'unit_price' => '1.65',
+                'tax_code' => 'B',
+                'tax_rate' => '19.00',
+                'line_total' => '3.30',
+            ],
+        ];
+
+        // Gemini giữ nguyên tên trên bill kể cả khi AI trả normalized_name bị viết lại
+        config()->set('vision.gemini.api_key', 'test-key');
+        config()->set('vision.gemini.model', 'gemini-2.5-flash');
+        Http::fake([
+            'generativelanguage.googleapis.com/*' => Http::response([
+                'candidates' => [['content' => ['parts' => [['text' => json_encode($payload)]]]]],
+            ]),
+            'api.openai.com/*' => Http::response([
+                'status' => 'completed',
+                'output' => [['content' => [['type' => 'output_text', 'text' => json_encode($payload)]]]],
+            ]),
+        ]);
+
+        $geminiResult = app(GeminiVisionReceiptProvider::class)->analyze('img', 'image/png', 'prompt');
+        $this->assertSame('G&G Eier BDH', $geminiResult->items[0]->rawName);
+        $this->assertSame('G&G Eier BDH', $geminiResult->items[0]->normalizedName);
+        $this->assertSame('G&G Taschentü', $geminiResult->items[1]->rawName);
+        $this->assertSame('G&G Taschentü', $geminiResult->items[1]->normalizedName);
+
+        // OpenAI cũng giữ nguyên tên trên bill
+        config()->set('vision.driver', 'openai');
+        config()->set('vision.openai.api_key', 'test-key');
+        $openaiResult = app(VisionManager::class)->driver()->analyze('img', 'image/jpeg', 'prompt');
+        $this->assertSame('G&G Eier BDH', $openaiResult->items[0]->rawName);
+        $this->assertSame('G&G Eier BDH', $openaiResult->items[0]->normalizedName);
+        $this->assertSame('G&G Taschentü', $openaiResult->items[1]->rawName);
+        $this->assertSame('G&G Taschentü', $openaiResult->items[1]->normalizedName);
     }
 
     private function payload(): array

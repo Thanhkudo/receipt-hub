@@ -107,7 +107,7 @@ final class SaveReceiptAction
             ]);
             // 5. Đối chiếu/tự tạo danh mục sản phẩm & alias và lưu từng dòng hàng (invoice_items)
             foreach ($receipt->items as $index => $item) {
-                $matched = $this->resolver->resolve($item, $supplierName, $type, true);
+                $matched = $this->resolver->resolve($item, $supplierName, $type, true, $invoice->id);
                 $invoice->items()->create([
                     'product_id' => $matched->productId, 'raw_name' => $item->rawName,
                     'quantity' => $item->quantity, 'unit' => $item->unit, 'unit_price' => $item->unitPrice,

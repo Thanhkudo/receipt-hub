@@ -26,27 +26,34 @@ class DemoOrganizationSeeder extends Seeder
             ['name' => 'Chuỗi nhà hàng mẫu', 'address' => 'Berlin, Đức', 'is_active' => true],
         );
 
+        $firstBranch = null;
         foreach ([
             ['code' => 'BER-MITTE', 'name' => 'Berlin Mitte', 'address' => 'Alexanderplatz 1, 10178 Berlin, Đức'],
             ['code' => 'BER-KREUZBERG', 'name' => 'Berlin Kreuzberg', 'address' => 'Oranienstraße 10, 10997 Berlin, Đức'],
             ['code' => 'HAM-ALTSTADT', 'name' => 'Hamburg Altstadt', 'address' => 'Mönckebergstraße 7, 20095 Hamburg, Đức'],
         ] as $branch) {
-            Restaurant::query()->updateOrCreate(
+            $restaurant = Restaurant::query()->updateOrCreate(
                 ['code' => $branch['code']],
                 ['company_id' => $company->id, 'name' => $branch['name'], 'address' => $branch['address'], 'is_active' => true],
             );
+            $firstBranch ??= $restaurant;
         }
 
-        User::query()->firstOrCreate(
+        $demoUser = User::query()->firstOrCreate(
             ['email' => 'demo@receipt-hub.test'],
             [
                 'name' => 'Nhân viên mẫu',
                 'role' => UserRole::User,
                 'company_id' => $company->id,
+                'restaurant_id' => $firstBranch?->id,
                 'password' => Hash::make('password'),
                 'is_active' => true,
                 'email_verified_at' => now(),
             ],
         );
+
+        if ($demoUser->restaurant_id === null && $firstBranch !== null) {
+            $demoUser->forceFill(['restaurant_id' => $firstBranch->id])->saveQuietly();
+        }
     }
 }

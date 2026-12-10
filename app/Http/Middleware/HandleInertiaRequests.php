@@ -23,7 +23,7 @@ class HandleInertiaRequests extends Middleware
     public function share(Request $request): array
     {
         $user = $request->user();
-        $user?->loadMissing('company:id,name');
+        $user?->loadMissing(['company:id,name', 'restaurant:id,company_id,name']);
 
         return array_merge(parent::share($request), [
             'appName' => config('app.name'),
@@ -35,6 +35,8 @@ class HandleInertiaRequests extends Middleware
                     'has_global_access' => $user->isSuperadmin(),
                     'company_id' => $user->company_id,
                     'company_name' => $user->company?->name,
+                    'restaurant_id' => $user->restaurant_id,
+                    'restaurant_name' => $user->restaurant?->name,
                 ] : null,
             ],
             'flash' => [

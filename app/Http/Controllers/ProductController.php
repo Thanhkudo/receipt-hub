@@ -26,7 +26,16 @@ final class ProductController extends Controller
         $categoryId = $request->query('category_id');
         $auto = $request->query('auto');
         $scopedCompanyId = $request->user()?->effectiveCompanyId();
-        $products = Product::query()->with(['category:id,name', 'aliases:id,product_id,raw_name,supplier_name'])
+        $products = Product::query()->with([
+            'category:id,name',
+            'aliases:id,product_id,raw_name,supplier_name',
+            'sourceInvoice' => function ($query) use ($scopedCompanyId): void {
+                $query->select(['id', 'restaurant_id', 'receipt_code', 'supplier_name', 'issued_at']);
+                if ($scopedCompanyId !== null) {
+                    $query->whereHas('restaurant', fn ($r) => $r->where('company_id', $scopedCompanyId));
+                }
+            },
+        ])
             ->withCount(['invoiceItems' => function ($query) use ($scopedCompanyId): void {
                 if ($scopedCompanyId !== null) {
                     $query->whereHas('invoice.restaurant', fn ($r) => $r->where('company_id', $scopedCompanyId));
@@ -35,6 +44,15 @@ final class ProductController extends Controller
             ->when(is_numeric($categoryId), fn ($q) => $q->where('category_id', $categoryId))
             ->when(in_array($auto, ['0', '1'], true), fn ($q) => $q->where('is_auto_created', $auto === '1'))
             ->orderBy('name')->paginate(20)->withQueryString();
+
+        // Không làm lộ ID hóa đơn nguồn của công ty khác đối với tài khoản nhân viên bị giới hạn theo công ty
+        if ($scopedCompanyId !== null) {
+            $products->getCollection()->each(function (Product $product): void {
+                if ($product->sourceInvoice === null) {
+                    $product->setAttribute('source_invoice_id', null);
+                }
+            });
+        }
         return Inertia::render('Catalog/Products', [
             'products' => $products,
             'categories' => ProductCategory::query()->orderBy('name')->get(['id', 'name']),

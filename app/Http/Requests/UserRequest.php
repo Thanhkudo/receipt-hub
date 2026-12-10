@@ -54,6 +54,10 @@ class UserRequest extends FormRequest
             $merge['company_id'] = null;
         }
 
+        if ($this->input('restaurant_id') === '') {
+            $merge['restaurant_id'] = null;
+        }
+
         if ($merge !== []) {
             $this->merge($merge);
         }
@@ -80,6 +84,12 @@ class UserRequest extends FormRequest
                 Rule::unique('users', 'email')->ignore($targetUser?->id),
             ],
             'company_id' => ['required', 'integer', 'exists:companies,id'],
+            'restaurant_id' => [
+                'nullable',
+                'integer',
+                Rule::exists('restaurants', 'id')
+                    ->where('company_id', is_numeric($this->input('company_id')) ? (int) $this->input('company_id') : 0),
+            ],
             'password' => $isCreate
                 ? ['required', 'string', 'min:8', 'confirmed']
                 : ['nullable', 'string', 'min:8', 'confirmed'],
@@ -99,6 +109,7 @@ class UserRequest extends FormRequest
             'email.required' => 'Vui lòng nhập email.',
             'email.unique' => 'Email này đã tồn tại.',
             'company_id.required' => 'Nhân viên công ty bắt buộc phải gắn với một công ty.',
+            'restaurant_id.exists' => 'Chi nhánh đã chọn không thuộc công ty này.',
             'password.required' => 'Vui lòng nhập mật khẩu.',
             'password.min' => 'Mật khẩu cần ít nhất 8 ký tự.',
             'password.confirmed' => 'Xác nhận mật khẩu chưa khớp.',

@@ -156,8 +156,8 @@ function openInvoice(id) {
         </div>
       </div>
 
-      <!-- Thẻ lọc nhanh 1 chạm -->
-      <div class="mt-3.5 flex flex-wrap items-center gap-1.5 border-t border-line pt-3.5">
+      <!-- Thẻ lọc nhanh 1 chạm: vuốt ngang 1 hàng trên mobile -->
+      <div class="no-scrollbar -mx-1 mt-3.5 flex flex-nowrap items-center gap-1.5 overflow-x-auto border-t border-line px-1 pt-3.5 sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0">
         <button type="button" class="pill-btn" :class="form.type === '' ? 'pill-active' : ''" @click="form.type = ''; apply()">Tất cả loại</button>
         <button type="button" class="pill-btn" :class="form.type === 'buy' ? 'pill-active' : ''" @click="toggleQuick('type', 'buy')">Mua vào</button>
         <button type="button" class="pill-btn" :class="form.type === 'sell' ? 'pill-active' : ''" @click="toggleQuick('type', 'sell')">Bán ra</button>
@@ -226,7 +226,44 @@ function openInvoice(id) {
         <span class="badge badge-slate">Trang {{ invoices.current_page }} / {{ invoices.last_page }}</span>
       </div>
 
-      <div v-if="invoices.data.length" class="overflow-x-auto">
+      <!-- Dạng thẻ gọn cho điện thoại (không cần cuộn ngang bảng) -->
+      <div v-if="invoices.data.length" class="divide-y divide-line md:hidden">
+        <button
+          v-for="invoice in invoices.data"
+          :key="'m-' + invoice.id"
+          type="button"
+          class="flex w-full items-start justify-between gap-3 px-4 py-3.5 text-left transition active:bg-brand-50"
+          @click="openInvoice(invoice.id)"
+        >
+          <div class="min-w-0 flex-1">
+            <div class="flex flex-wrap items-center gap-1.5">
+              <span class="truncate text-sm font-extrabold text-brand-700">{{ invoice.receipt_code || `#${invoice.id}` }}</span>
+              <span v-if="invoice.has_math_warning" class="badge badge-amber">⚠ Lệch tiền</span>
+            </div>
+            <div class="mt-1 truncate text-xs font-semibold text-ink">{{ invoice.supplier?.name || invoice.supplier_name || '—' }}</div>
+            <div class="mt-0.5 flex flex-wrap items-center gap-x-2 text-[11px] muted">
+              <span>{{ invoice.restaurant?.name || '—' }}</span>
+              <span>·</span>
+              <span>{{ date(invoice.issued_at) }}</span>
+            </div>
+            <div class="mt-2 flex flex-wrap items-center gap-1">
+              <span :class="invoice.type === 'buy' ? 'badge-amber' : 'badge-green'" class="badge">{{ invoice.type === 'buy' ? 'Mua' : 'Bán' }}</span>
+              <span :class="invoice.is_taxable ? 'badge-blue' : 'badge-slate'" class="badge">{{ invoice.is_taxable ? 'Có thuế' : 'Không thuế' }}</span>
+              <span :class="invoice.status === 'confirmed' ? 'badge-green' : 'badge-slate'" class="badge">{{ invoice.status === 'confirmed' ? 'Đã xác nhận' : 'Nháp' }}</span>
+            </div>
+          </div>
+          <div class="shrink-0 text-right tabular-nums">
+            <div class="text-sm font-extrabold text-brand-700">{{ money(invoice.payable_amount ?? invoice.total_amount, invoice.currency) }}</div>
+            <div v-if="invoice.payable_amount && invoice.payable_amount !== invoice.total_amount" class="text-[11px] muted">{{ money(invoice.total_amount, invoice.currency) }}</div>
+            <span class="mt-2 inline-flex items-center gap-0.5 text-[11px] font-bold text-brand-600">
+              Xem ›
+            </span>
+          </div>
+        </button>
+      </div>
+
+      <!-- Dạng bảng đầy đủ cho tablet & desktop -->
+      <div v-if="invoices.data.length" class="hidden overflow-x-auto md:block">
         <table class="data-table">
           <thead>
             <tr>

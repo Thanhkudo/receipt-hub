@@ -10,6 +10,7 @@ import { money, date, number } from '../../lib/format';
 
 const props = defineProps({ invoice: Object });
 const tab = ref('image');
+const showEvidence = ref(true);
 const copied = ref(false);
 const zoom = ref(1);
 const rotation = ref(0);
@@ -65,58 +66,66 @@ function remove() {
     <div class="grid gap-5 xl:grid-cols-[minmax(340px,.85fr)_minmax(0,1.15fr)]">
       <!-- Cột trái: Tài liệu gốc (Ảnh có thu phóng/xoay, Text gốc, JSON) -->
       <div class="panel h-fit overflow-hidden xl:sticky xl:top-[80px]">
-        <div class="flex flex-wrap items-center justify-between gap-2 border-b border-line px-5 py-4">
-          <div>
+        <div class="flex flex-wrap items-center justify-between gap-2 border-b border-line px-4 py-3.5 sm:px-5 sm:py-4">
+          <div class="min-w-0">
             <h2 class="section-title">Tài liệu gốc</h2>
             <p class="text-xs muted">Ảnh chứng từ, văn bản OCR và JSON</p>
           </div>
-          <div class="inline-flex rounded-xl bg-surface-soft p-1 text-xs font-bold">
-            <button
-              v-for="t in ['image', 'text', 'json']"
-              :key="t"
-              type="button"
-              :class="tab === t ? 'bg-white text-brand-600 shadow-xs' : 'text-muted hover:text-ink'"
-              class="rounded-lg px-2.5 py-1.5 transition"
-              @click="tab = t"
-            >
-              {{ { image: 'Ảnh', text: 'Text gốc', json: 'JSON' }[t] }}
+          <div class="flex items-center gap-2">
+            <div v-if="showEvidence" class="inline-flex rounded-xl bg-surface-soft p-1 text-xs font-bold">
+              <button
+                v-for="t in ['image', 'text', 'json']"
+                :key="t"
+                type="button"
+                :class="tab === t ? 'bg-white text-brand-600 shadow-xs' : 'text-muted hover:text-ink'"
+                class="rounded-lg px-2.5 py-1 transition sm:py-1.5"
+                @click="tab = t"
+              >
+                {{ { image: 'Ảnh', text: 'Text', json: 'JSON' }[t] }}
+              </button>
+            </div>
+            <button type="button" class="btn-soft !min-h-0 !px-2.5 !py-1.5 text-xs xl:hidden" @click="showEvidence = !showEvidence">
+              {{ showEvidence ? 'Thu gọn' : 'Mở ảnh' }}
             </button>
           </div>
         </div>
 
-        <div v-if="tab === 'image'">
-          <div class="flex flex-wrap items-center justify-between gap-2 border-b border-line bg-surface-soft px-4 py-2">
-            <span class="text-[11px] font-semibold muted">Thu phóng &amp; xoay ảnh</span>
-            <div class="flex items-center gap-1.5">
-              <button type="button" class="btn-soft !px-2.5 !py-1 text-xs" @click="zoom = Math.max(.5, zoom - .25)">−</button>
-              <button type="button" class="min-w-[48px] rounded-lg px-1.5 py-1 text-center font-mono text-xs font-bold text-ink-2 hover:bg-brand-100" title="Đặt lại 100%" @click="resetView">
-                {{ Math.round(zoom * 100) }}%
-              </button>
-              <button type="button" class="btn-soft !px-2.5 !py-1 text-xs" @click="zoom = Math.min(3, zoom + .25)">＋</button>
-              <button type="button" class="btn-soft !px-2.5 !py-1 text-xs" @click="rotation = (rotation + 90) % 360">↻ Xoay</button>
+        <template v-if="showEvidence">
+          <div v-if="tab === 'image'">
+            <div class="flex flex-wrap items-center justify-between gap-2 border-b border-line bg-surface-soft px-4 py-2">
+              <span class="text-[11px] font-semibold muted">Thu phóng &amp; xoay ảnh</span>
+              <div class="flex items-center gap-1.5">
+                <button type="button" class="btn-soft !min-h-0 !px-2.5 !py-1 text-xs" @click="zoom = Math.max(.5, zoom - .25)">−</button>
+                <button type="button" class="min-w-[48px] rounded-lg px-1.5 py-1 text-center font-mono text-xs font-bold text-ink-2 hover:bg-brand-100" title="Đặt lại 100%" @click="resetView">
+                  {{ Math.round(zoom * 100) }}%
+                </button>
+                <button type="button" class="btn-soft !min-h-0 !px-2.5 !py-1 text-xs" @click="zoom = Math.min(3, zoom + .25)">＋</button>
+                <button type="button" class="btn-soft !min-h-0 !px-2.5 !py-1 text-xs" @click="rotation = (rotation + 90) % 360">↻ Xoay</button>
+              </div>
+            </div>
+            <div class="flex h-[320px] items-start justify-center overflow-auto bg-brand-950 p-3 sm:h-[460px] sm:p-5 xl:h-[620px]">
+              <img
+                :src="`/invoices/${invoice.id}/image`"
+                alt="Ảnh hóa đơn"
+                decoding="async"
+                class="origin-center rounded-xl bg-white shadow-2xl transition-transform"
+                :class="zoom === 1 ? 'max-h-full max-w-full object-contain sm:w-[420px] sm:max-h-none' : 'max-w-none'"
+                :style="zoom === 1 ? { transform: `rotate(${rotation}deg)` } : { width: `${Math.round(360 * zoom)}px`, transform: `rotate(${rotation}deg)` }"
+              />
             </div>
           </div>
-          <div class="flex h-[620px] items-start justify-center overflow-auto bg-brand-950 p-5">
-            <img
-              :src="`/invoices/${invoice.id}/image`"
-              alt="Ảnh hóa đơn"
-              decoding="async"
-              class="max-w-none origin-center rounded-xl bg-white shadow-2xl transition-transform"
-              :style="{ width: `${Math.round(420 * zoom)}px`, transform: `rotate(${rotation}deg)` }"
-            />
-          </div>
-        </div>
 
-        <div v-else class="relative h-[660px] overflow-auto bg-surface-soft p-5">
-          <button
-            type="button"
-            class="btn-soft sticky top-0 float-right text-xs"
-            @click="copy(tab === 'text' ? invoice.json_params?.raw_text : JSON.stringify(invoice.json_params, null, 2))"
-          >
-            <span>{{ copied ? '✓ Đã sao chép' : 'Sao chép' }}</span>
-          </button>
-          <pre class="whitespace-pre-wrap break-words pt-2 font-mono text-xs leading-6 text-ink-2">{{ tab === 'text' ? (invoice.json_params?.raw_text || 'Không có text gốc') : JSON.stringify(invoice.json_params, null, 2) }}</pre>
-        </div>
+          <div v-else class="relative h-[320px] overflow-auto bg-surface-soft p-4 sm:h-[460px] sm:p-5 xl:h-[660px]">
+            <button
+              type="button"
+              class="btn-soft sticky top-0 float-right !min-h-0 text-xs"
+              @click="copy(tab === 'text' ? invoice.json_params?.raw_text : JSON.stringify(invoice.json_params, null, 2))"
+            >
+              <span>{{ copied ? '✓ Đã sao chép' : 'Sao chép' }}</span>
+            </button>
+            <pre class="whitespace-pre-wrap break-words pt-2 font-mono text-xs leading-6 text-ink-2">{{ tab === 'text' ? (invoice.json_params?.raw_text || 'Không có text gốc') : JSON.stringify(invoice.json_params, null, 2) }}</pre>
+          </div>
+        </template>
       </div>
 
       <!-- Cột phải: Tóm tắt tài chính, mặt hàng & trạng thái -->
@@ -134,8 +143,8 @@ function remove() {
             </div>
           </div>
 
-          <!-- Dải nổi bật 4 số liệu tài chính -->
-          <div class="mt-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+          <!-- Dải nổi bật 4 số liệu tài chính: 2x2 trên mobile -->
+          <div class="mt-4 grid grid-cols-2 gap-2.5 sm:mt-5 sm:gap-3 lg:grid-cols-4">
             <div class="rounded-2xl border border-line bg-surface-soft p-3.5">
               <p class="text-[11px] font-bold uppercase tracking-wide muted">Trước thuế</p>
               <strong class="mt-1.5 block text-base font-extrabold tabular-nums text-ink">{{ money(invoice.subtotal_net, invoice.currency) }}</strong>
@@ -227,7 +236,27 @@ function remove() {
             </div>
             <span class="badge badge-slate tabular-nums">{{ invoice.items?.length || 0 }} dòng</span>
           </div>
-          <div class="overflow-x-auto">
+          <!-- Danh sách mặt hàng dạng thẻ trên mobile -->
+          <div class="divide-y divide-line md:hidden">
+            <div v-for="item in invoice.items" :key="'m-' + item.id" class="flex items-start justify-between gap-3 px-4 py-3">
+              <div class="min-w-0 flex-1">
+                <div class="font-bold text-ink">{{ item.raw_name }}</div>
+                <div v-if="item.product?.name && item.product.name !== item.raw_name" class="mt-0.5 text-xs muted">
+                  {{ item.product.name }}
+                </div>
+                <div class="mt-1 flex flex-wrap items-center gap-1.5 text-[11px] muted tabular-nums">
+                  <span>{{ number(item.quantity, 3) }} {{ item.unit || '' }} × {{ money(item.unit_price, invoice.currency) }}</span>
+                  <span v-if="item.tax_rate" class="badge badge-slate !py-0">{{ item.tax_rate }}%</span>
+                  <span v-if="item.product?.category?.name" class="rounded bg-surface-soft px-1.5 py-0.5 text-[10.5px]">{{ item.product.category.name }}</span>
+                </div>
+              </div>
+              <div class="shrink-0 text-right text-sm font-extrabold tabular-nums text-brand-700">
+                {{ money(item.line_total, invoice.currency) }}
+              </div>
+            </div>
+          </div>
+
+          <div class="hidden overflow-x-auto md:block">
             <table class="data-table">
               <thead>
                 <tr>

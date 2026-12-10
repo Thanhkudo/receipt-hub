@@ -6,6 +6,7 @@ namespace App\Http\Controllers;
 
 use App\Http\Requests\HelpGuideRequest;
 use App\Models\HelpGuide;
+use App\Services\ActivityLogger;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -143,6 +144,17 @@ final class HelpGuideController extends Controller
         $url = "/help-guides/images/{$filename}";
         $alt = pathinfo($file->getClientOriginalName(), PATHINFO_FILENAME);
         $cleanAlt = trim((string) preg_replace('/[\[\]\(\)\r\n]+/', ' ', $alt)) ?: 'Ảnh minh họa';
+
+        ActivityLogger::log(
+            module: 'help_guide',
+            action: 'upload_image',
+            description: "Tải ảnh minh họa hướng dẫn: {$cleanAlt}",
+            properties: [
+                'url' => $url,
+                'filename' => $filename,
+            ],
+            subjectLabel: $cleanAlt,
+        );
 
         return response()->json([
             'url' => $url,

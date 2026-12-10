@@ -3,7 +3,7 @@
  * Trang Quản lý người dùng (chỉ dành cho tài khoản có toàn quyền hệ thống):
  * tìm kiếm, lọc theo công ty, thêm/sửa/khóa/xóa tài khoản nhân viên thuộc các công ty.
  */
-import { computed, ref } from 'vue';
+import { computed, ref, watch } from 'vue';
 import { Head, router, useForm, usePage } from '@inertiajs/vue3';
 import AppLayout from '../../Layouts/AppLayout.vue';
 import CrudDrawer from '../../Components/CrudDrawer.vue';
@@ -11,6 +11,7 @@ import CrudDrawer from '../../Components/CrudDrawer.vue';
 const props = defineProps({
   users: { type: Array, default: () => [] },
   companies: { type: Array, default: () => [] },
+  restaurants: { type: Array, default: () => [] },
 });
 
 const page = usePage();
@@ -24,10 +25,25 @@ const form = useForm({
   name: '',
   email: '',
   company_id: '',
+  restaurant_id: '',
   password: '',
   password_confirmation: '',
   is_active: true,
 });
+
+/** Danh sách chi nhánh thuộc công ty đang chọn trong form tạo/sửa tài khoản. */
+const formBranches = computed(() =>
+  props.restaurants.filter((r) => String(r.company_id) === String(form.company_id)),
+);
+
+watch(
+  () => form.company_id,
+  () => {
+    if (form.restaurant_id && !formBranches.value.some((r) => String(r.id) === String(form.restaurant_id))) {
+      form.restaurant_id = '';
+    }
+  },
+);
 
 /** Lọc danh sách tài khoản trên client theo từ khóa (tên/email) và công ty. */
 const filteredUsers = computed(() => {
@@ -58,6 +74,8 @@ function create() {
   editing.value = null;
   form.reset();
   form.company_id = props.companies[0]?.id ?? '';
+  const firstBranches = props.restaurants.filter((r) => String(r.company_id) === String(form.company_id) && r.is_active);
+  form.restaurant_id = firstBranches[0]?.id ?? '';
   form.is_active = true;
   form.clearErrors();
   open.value = true;
@@ -70,6 +88,7 @@ function edit(u) {
     name: u.name,
     email: u.email,
     company_id: u.company_id ?? '',
+    restaurant_id: u.restaurant_id ?? '',
     password: '',
     password_confirmation: '',
     is_active: Boolean(u.is_active),
@@ -107,21 +126,21 @@ function remove(u) {
       {{ page.props.errors.user }}
     </div>
 
-    <div class="mb-5 grid gap-3 sm:grid-cols-3">
-      <div class="panel relative overflow-hidden p-4">
+    <div class="mb-4 grid grid-cols-3 gap-2.5 sm:mb-5 sm:gap-3">
+      <div class="panel relative overflow-hidden p-3 sm:p-4">
         <div class="absolute inset-x-0 top-0 h-1 bg-gradient-to-r from-brand-500 to-brand-700"></div>
-        <p class="text-[11px] font-extrabold uppercase tracking-[.08em] muted">Tổng tài khoản</p>
-        <p class="mt-2 text-2xl font-extrabold tabular-nums text-ink">{{ stats.total }}</p>
+        <p class="text-[10px] font-extrabold uppercase tracking-[.06em] muted sm:text-[11px]">Tổng</p>
+        <p class="mt-1.5 text-xl font-extrabold tabular-nums text-ink sm:mt-2 sm:text-2xl">{{ stats.total }}</p>
       </div>
-      <div class="panel relative overflow-hidden p-4">
+      <div class="panel relative overflow-hidden p-3 sm:p-4">
         <div class="absolute inset-x-0 top-0 h-1 bg-gradient-to-r from-teal-500 to-teal-700"></div>
-        <p class="text-[11px] font-extrabold uppercase tracking-[.08em] muted">Đang hoạt động</p>
-        <p class="mt-2 text-2xl font-extrabold tabular-nums text-brand-700">{{ stats.active }}</p>
+        <p class="text-[10px] font-extrabold uppercase tracking-[.06em] muted sm:text-[11px]">Hoạt động</p>
+        <p class="mt-1.5 text-xl font-extrabold tabular-nums text-brand-700 sm:mt-2 sm:text-2xl">{{ stats.active }}</p>
       </div>
-      <div class="panel relative overflow-hidden p-4">
+      <div class="panel relative overflow-hidden p-3 sm:p-4">
         <div class="absolute inset-x-0 top-0 h-1 bg-gradient-to-r from-brand-800 to-brand-900"></div>
-        <p class="text-[11px] font-extrabold uppercase tracking-[.08em] muted">Đã khóa</p>
-        <p class="mt-2 text-2xl font-extrabold tabular-nums muted">{{ stats.locked }}</p>
+        <p class="text-[10px] font-extrabold uppercase tracking-[.06em] muted sm:text-[11px]">Đã khóa</p>
+        <p class="mt-1.5 text-xl font-extrabold tabular-nums muted sm:mt-2 sm:text-2xl">{{ stats.locked }}</p>
       </div>
     </div>
 
@@ -143,7 +162,41 @@ function remove(u) {
         </div>
       </div>
 
-      <div v-if="filteredUsers.length" class="overflow-x-auto">
+      <!-- Dạng thẻ gọn cho điện thoại -->
+      <div v-if="filteredUsers.length" class="divide-y divide-line md:hidden">
+        <div v-for="u in filteredUsers" :key="'m-' + u.id" class="px-4 py-3.5">
+          <div class="flex items-start justify-between gap-3">
+            <div class="flex min-w-0 flex-1 items-start gap-2.5">
+              <div class="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-brand-100 text-xs font-extrabold text-brand-700">
+                {{ initials(u.name) }}
+              </div>
+              <div class="min-w-0 flex-1">
+                <div class="flex flex-wrap items-center gap-1.5">
+                  <span class="truncate font-bold text-ink">{{ u.name }}</span>
+                  <span :class="u.is_active ? 'badge-green' : 'badge-slate'" class="badge">
+                    {{ u.is_active ? 'Hoạt động' : 'Đã khóa' }}
+                  </span>
+                </div>
+                <div class="mt-0.5 truncate text-xs muted">{{ u.email }}</div>
+                <div class="mt-1 text-xs font-semibold text-ink-2">
+                  {{ u.company?.name || 'Chưa gắn công ty' }}
+                  <span v-if="u.restaurant" class="font-normal muted"> · {{ u.restaurant.name }}</span>
+                </div>
+              </div>
+            </div>
+            <div class="flex shrink-0 items-center gap-1.5">
+              <button type="button" class="icon-btn" title="Sửa tài khoản" aria-label="Sửa tài khoản" @click="edit(u)">
+                <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9" /><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z" /></svg>
+              </button>
+              <button type="button" class="icon-btn icon-btn-danger" title="Xóa tài khoản" aria-label="Xóa tài khoản" @click="remove(u)">
+                <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6" /><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6" /><path d="M10 11v6" /><path d="M14 11v6" /></svg>
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div v-if="filteredUsers.length" class="hidden overflow-x-auto md:block">
         <table class="data-table">
           <thead>
             <tr>
@@ -168,8 +221,9 @@ function remove(u) {
                 </div>
               </td>
               <td>
-                <span v-if="u.company" class="font-semibold text-ink">{{ u.company.name }}</span>
+                <div v-if="u.company" class="font-semibold text-ink">{{ u.company.name }}</div>
                 <span v-else class="badge badge-red">Chưa gắn công ty</span>
+                <div v-if="u.restaurant" class="mt-0.5 text-xs muted">Chi nhánh: {{ u.restaurant.name }}</div>
               </td>
               <td>
                 <span :class="u.is_active ? 'badge-green' : 'badge-slate'" class="badge">
@@ -225,6 +279,19 @@ function remove(u) {
             </option>
           </select>
           <p v-if="form.errors.company_id" class="error">{{ form.errors.company_id }}</p>
+        </div>
+
+        <div>
+          <label class="label">Chi nhánh mặc định (tự chọn khi quét bill)</label>
+          <select v-model="form.restaurant_id" class="input" :disabled="!form.company_id || !formBranches.length">
+            <option value="">
+              {{ form.company_id && !formBranches.length ? 'Công ty chưa có chi nhánh' : 'Không cố định (chọn khi quét)' }}
+            </option>
+            <option v-for="r in formBranches" :key="r.id" :value="r.id">
+              {{ r.name }}{{ r.is_active ? '' : ' (Tạm dừng)' }}
+            </option>
+          </select>
+          <p v-if="form.errors.restaurant_id" class="error">{{ form.errors.restaurant_id }}</p>
         </div>
 
         <div>

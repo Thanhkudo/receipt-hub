@@ -1,16 +1,20 @@
 <script setup>
 /**
- * Trang Đăng ký tài khoản mới: cho phép chọn công ty có sẵn trên hệ thống hoặc khởi tạo công ty mới ngay lúc đăng ký.
+ * Trang Đăng ký tài khoản mới: cho phép chọn công ty và chi nhánh có sẵn trên hệ thống
+ * hoặc khởi tạo công ty mới kèm chi nhánh đầu tiên ngay lúc đăng ký.
  */
-import { ref } from 'vue';
+import { computed, ref, watch } from 'vue';
 import { Head, Link, useForm } from '@inertiajs/vue3';
 
 const props = defineProps({
   companies: { type: Array, default: () => [] },
+  restaurants: { type: Array, default: () => [] },
 });
 
 const showPassword = ref(false);
 const hasCompanies = props.companies.length > 0;
+const initialCompanyId = hasCompanies ? props.companies[0].id : '';
+const initialBranches = props.restaurants.filter((r) => String(r.company_id) === String(initialCompanyId));
 
 const form = useForm({
   name: '',
@@ -18,16 +22,36 @@ const form = useForm({
   password: '',
   password_confirmation: '',
   company_mode: hasCompanies ? 'existing' : 'new',
-  company_id: hasCompanies ? props.companies[0].id : '',
+  company_id: initialCompanyId,
+  restaurant_id: initialBranches.length > 0 ? initialBranches[0].id : '',
   company_name: '',
   company_code: '',
   company_tax_code: '',
+  restaurant_name: '',
+  restaurant_address: '',
 });
+
+/** Danh sách chi nhánh đang hoạt động thuộc công ty đang chọn. */
+const companyBranches = computed(() =>
+  props.restaurants.filter((r) => String(r.company_id) === String(form.company_id)),
+);
+
+/** Khi đổi công ty có sẵn, tự động cập nhật chi nhánh đầu tiên của công ty đó. */
+watch(
+  () => form.company_id,
+  () => {
+    const nextBranches = companyBranches.value;
+    if (!nextBranches.some((r) => String(r.id) === String(form.restaurant_id))) {
+      form.restaurant_id = nextBranches.length > 0 ? nextBranches[0].id : '';
+    }
+    form.clearErrors('restaurant_id');
+  },
+);
 
 /** Chuyển chế độ gắn công ty (`existing`: có sẵn, `new`: tạo mới) và xóa các lỗi cũ liên quan. */
 function setMode(mode) {
   form.company_mode = mode;
-  form.clearErrors('company_id', 'company_name', 'company_code', 'company_tax_code');
+  form.clearErrors('company_id', 'restaurant_id', 'company_name', 'company_code', 'company_tax_code', 'restaurant_name', 'restaurant_address');
 }
 
 /** Gửi form đăng ký tài khoản tới `/register` và reset mật khẩu sau khi xử lý xong. */
@@ -169,15 +193,44 @@ function submit() {
                 </div>
               </div>
 
-              <div v-if="form.company_mode === 'existing' && hasCompanies">
-                <label class="label" for="reg-company-id">Chọn công ty *</label>
-                <select id="reg-company-id" v-model="form.company_id" class="input" required>
-                  <option value="">-- Chọn công ty --</option>
-                  <option v-for="c in companies" :key="c.id" :value="c.id">
-                    {{ c.name }}{{ c.code ? ` (${c.code})` : '' }}
-                  </option>
-                </select>
-                <p v-if="form.errors.company_id" class="error">{{ form.errors.company_id }}</p>
+              <div v-if="form.company_mode === 'existing' && hasCompanies" class="space-y-3">
+                <div>
+                  <label class="label" for="reg-company-id">Chọn công ty *</label>
+                  <select id="reg-company-id" v-model="form.company_id" class="input" required>
+                    <option value="">-- Chọn công ty --</option>
+                    <option v-for="c in companies" :key="c.id" :value="c.id">
+                      {{ c.name }}{{ c.code ? ` (${c.code})` : '' }}
+                    </option>
+                  </select>
+                  <p v-if="form.errors.company_id" class="error">{{ form.errors.company_id }}</p>
+                </div>
+
+                <div>
+                  <label class="label" for="reg-restaurant-id">
+                    Chọn chi nhánh làm việc {{ companyBranches.length ? '*' : '' }}
+                  </label>
+                  <select
+                    id="reg-restaurant-id"
+                    v-model="form.restaurant_id"
+                    class="input"
+                    :required="companyBranches.length > 0"
+                    :disabled="!form.company_id || !companyBranches.length"
+                  >
+                    <option value="">
+                      {{ form.company_id && !companyBranches.length ? 'Công ty chưa có chi nhánh' : '-- Chọn chi nhánh --' }}
+                    </option>
+                    <option v-for="r in companyBranches" :key="r.id" :value="r.id">
+                      {{ r.name }}{{ r.address ? ` — ${r.address}` : '' }}
+                    </option>
+                  </select>
+                  <p v-if="companyBranches.length" class="mt-1 text-[11px] muted">
+                    Chi nhánh này sẽ được tự động chọn sẵn khi bạn quét hóa đơn.
+                  </p>
+                  <p v-else-if="form.company_id" class="mt-1 text-[11px] text-warm-700">
+                    Công ty này chưa có chi nhánh hoạt động — bạn có thể thêm chi nhánh sau khi đăng nhập.
+                  </p>
+                  <p v-if="form.errors.restaurant_id" class="error">{{ form.errors.restaurant_id }}</p>
+                </div>
               </div>
 
               <div v-else class="space-y-3">
@@ -197,6 +250,21 @@ function submit() {
                     <input id="reg-company-tax" v-model="form.company_tax_code" type="text" class="input" placeholder="VD: DE123456789" />
                     <p v-if="form.errors.company_tax_code" class="error">{{ form.errors.company_tax_code }}</p>
                   </div>
+                </div>
+                <div class="border-t border-line pt-3">
+                  <div class="grid gap-3 sm:grid-cols-2">
+                    <div>
+                      <label class="label" for="reg-branch-name">Chi nhánh đầu tiên (tùy chọn)</label>
+                      <input id="reg-branch-name" v-model="form.restaurant_name" type="text" class="input" placeholder="VD: Chi nhánh Berlin Mitte" />
+                      <p v-if="form.errors.restaurant_name" class="error">{{ form.errors.restaurant_name }}</p>
+                    </div>
+                    <div>
+                      <label class="label" for="reg-branch-address">Địa chỉ chi nhánh</label>
+                      <input id="reg-branch-address" v-model="form.restaurant_address" type="text" class="input" placeholder="VD: Alexanderplatz 1, Berlin" />
+                      <p v-if="form.errors.restaurant_address" class="error">{{ form.errors.restaurant_address }}</p>
+                    </div>
+                  </div>
+                  <p class="mt-1 text-[11px] muted">Nếu nhập tên chi nhánh, tài khoản sẽ tự gắn và chọn sẵn chi nhánh này khi quét bill.</p>
                 </div>
               </div>
             </div>

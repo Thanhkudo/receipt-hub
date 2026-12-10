@@ -78,6 +78,7 @@ const nav = computed(() => {
       group: 'QUẢN TRỊ',
       links: [
         { label: 'Người dùng', href: '/users', icon: 'users', hint: 'Tài khoản & công ty trực thuộc' },
+        { label: 'Nhật ký hoạt động', href: '/activity-logs', icon: 'logs', hint: 'Theo dõi lịch sử thao tác người dùng và sự kiện hệ thống' },
         { label: 'Cấu hình hướng dẫn', href: '/help-guides', icon: 'help', hint: 'Soạn thảo tài liệu hướng dẫn cho từng màn hình' },
       ],
     });
@@ -101,6 +102,16 @@ const quickItems = computed(() => {
 /** Kiểm tra mục menu có đang khớp với đường dẫn hiện tại hay không. */
 const active = (href) => (href === '/' ? url.value === '/' : url.value === href || url.value.startsWith(href + '/'));
 const isScanPage = computed(() => url.value.startsWith('/receipts/scan'));
+const isSecondaryPage = computed(() => !active('/') && !active('/invoices') && !isScanPage.value && !active('/reports'));
+
+/** Khóa cuộn trang nền khi mở menu/drawer toàn màn hình trên điện thoại. */
+function syncBodyScrollLock() {
+  if (typeof document === 'undefined') return;
+  const mobileOverlayOpen = open.value || quickOpen.value || (helpOpen.value && window.innerWidth < 1280);
+  document.body.style.overflow = mobileOverlayOpen ? 'hidden' : '';
+}
+
+watch([open, helpOpen, quickOpen], syncBodyScrollLock);
 
 /** Mở hộp điều hướng nhanh và tự động focus ô tìm kiếm. */
 async function openQuickJump() {
@@ -148,7 +159,10 @@ function onGlobalKeydown(event) {
 }
 
 onMounted(() => window.addEventListener('keydown', onGlobalKeydown));
-onBeforeUnmount(() => window.removeEventListener('keydown', onGlobalKeydown));
+onBeforeUnmount(() => {
+  window.removeEventListener('keydown', onGlobalKeydown);
+  if (typeof document !== 'undefined') document.body.style.overflow = '';
+});
 
 /** Đóng menu di động và gửi yêu cầu đăng xuất tài khoản. */
 function logout() {
@@ -159,25 +173,35 @@ function logout() {
 
 <template>
   <div class="min-h-screen bg-canvas">
-    <div v-if="open" class="fixed inset-0 z-30 bg-brand-950/55 backdrop-blur-[2px] lg:hidden" @click="open = false"></div>
+    <div v-if="open" class="fixed inset-0 z-40 bg-brand-950/55 backdrop-blur-[2px] lg:hidden" @click="open = false"></div>
 
     <aside
       :class="open ? 'translate-x-0' : '-translate-x-full'"
-      class="fixed inset-y-0 left-0 z-40 flex w-[258px] flex-col bg-gradient-to-b from-brand-900 to-brand-950 text-white shadow-2xl transition-transform duration-200 lg:translate-x-0"
+      class="fixed inset-y-0 left-0 z-50 flex w-[272px] max-w-[85vw] flex-col bg-gradient-to-b from-brand-900 to-brand-950 text-white shadow-2xl transition-transform duration-200 lg:z-40 lg:w-[258px] lg:translate-x-0"
     >
-      <Link href="/" class="flex h-[74px] items-center gap-3 border-b border-white/10 px-5 transition hover:bg-white/5" @click="open = false">
-        <div class="flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br from-brand-400 to-brand-500 text-brand-950 shadow-lg shadow-brand-950/40">
-          <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-            <path d="M4 7V5a1 1 0 0 1 1-1h2" /><path d="M20 7V5a1 1 0 0 0-1-1h-2" />
-            <path d="M4 17v2a1 1 0 0 0 1 1h2" /><path d="M20 17v2a1 1 0 0 1-1 1h-2" />
-            <path d="M8 9h8" /><path d="M8 13h5" /><path d="M8 17h3" />
-          </svg>
-        </div>
-        <div>
-          <div class="text-[16px] font-extrabold tracking-tight text-white">Receipt Hub</div>
-          <div class="text-[10px] font-semibold uppercase tracking-[.18em] text-brand-200/75">Smart Receipt Desk</div>
-        </div>
-      </Link>
+      <div class="flex h-[68px] items-center justify-between border-b border-white/10 px-4 sm:h-[74px] sm:px-5">
+        <Link href="/" class="flex min-w-0 items-center gap-3 transition hover:opacity-90" @click="open = false">
+          <div class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-brand-400 to-brand-500 text-brand-950 shadow-lg shadow-brand-950/40">
+            <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M4 7V5a1 1 0 0 1 1-1h2" /><path d="M20 7V5a1 1 0 0 0-1-1h-2" />
+              <path d="M4 17v2a1 1 0 0 0 1 1h2" /><path d="M20 17v2a1 1 0 0 1-1 1h-2" />
+              <path d="M8 9h8" /><path d="M8 13h5" /><path d="M8 17h3" />
+            </svg>
+          </div>
+          <div class="min-w-0">
+            <div class="truncate text-[16px] font-extrabold tracking-tight text-white">Receipt Hub</div>
+            <div class="truncate text-[10px] font-semibold uppercase tracking-[.18em] text-brand-200/75">Smart Receipt Desk</div>
+          </div>
+        </Link>
+        <button
+          type="button"
+          class="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-white/15 bg-white/8 text-brand-100 hover:bg-white/15 lg:hidden"
+          aria-label="Đóng menu"
+          @click="open = false"
+        >
+          <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18" /><line x1="6" y1="6" x2="18" y2="18" /></svg>
+        </button>
+      </div>
 
       <div class="px-3 pt-4">
         <Link
@@ -216,6 +240,7 @@ function logout() {
                 <template v-else-if="item.icon === 'suppliers'"><path d="M16 3H5a2 2 0 0 0-2 2v11h13V3z" /><path d="M16 8h4l2 3v5h-6V8z" /><circle cx="7.5" cy="18.5" r="2" /><circle cx="18.5" cy="18.5" r="2" /></template>
                 <template v-else-if="item.icon === 'categories'"><path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z" /><circle cx="7" cy="7" r="1.5" /></template>
                 <template v-else-if="item.icon === 'users'"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" /><circle cx="9" cy="7" r="4" /><path d="M23 21v-2a4 4 0 0 0-3-3.87" /><path d="M16 3.13a4 4 0 0 1 0 7.75" /></template>
+                <template v-else-if="item.icon === 'logs'"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12" /></template>
                 <template v-else-if="item.icon === 'help'"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z" /><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z" /></template>
                 <template v-else><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z" /><polyline points="3.27 6.96 12 12.01 20.73 6.96" /><line x1="12" y1="22.08" x2="12" y2="12" /></template>
               </svg>
@@ -233,7 +258,7 @@ function logout() {
           <div class="min-w-0 flex-1">
             <div class="truncate text-xs font-bold text-white">{{ authUser.name }}</div>
             <div class="truncate text-[11px] text-brand-200/75">
-              {{ authUser.has_global_access ? 'Toàn hệ thống' : (authUser.company_name || 'Chưa gắn công ty') }}
+              {{ authUser.has_global_access ? 'Toàn hệ thống' : (authUser.restaurant_name ? `${authUser.company_name || ''} · ${authUser.restaurant_name}` : (authUser.company_name || 'Chưa gắn công ty')) }}
             </div>
           </div>
         </div>
@@ -249,8 +274,8 @@ function logout() {
     </aside>
 
     <div class="min-h-screen transition-[padding] duration-200 lg:pl-[258px]" :class="helpOpen ? 'xl:pr-[420px]' : ''">
-      <header class="sticky top-0 z-20 flex h-[64px] items-center justify-between gap-3 border-b border-line bg-white/90 px-4 backdrop-blur-md lg:px-8">
-        <div class="flex min-w-0 items-center gap-3">
+      <header class="sticky top-0 z-20 flex h-[56px] items-center justify-between gap-2 border-b border-line bg-white/92 px-3.5 backdrop-blur-md sm:h-[64px] sm:gap-3 sm:px-6 lg:px-8">
+        <div class="flex min-w-0 items-center gap-2.5 sm:gap-3">
           <button
             class="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-line bg-white text-brand-600 hover:bg-brand-50 lg:hidden"
             aria-label="Mở menu"
@@ -261,11 +286,11 @@ function logout() {
           <div class="flex min-w-0 items-center gap-2 text-sm">
             <Link href="/" class="hidden text-xs font-bold uppercase tracking-[.12em] text-subtle transition hover:text-brand-600 sm:inline">Receipt Hub</Link>
             <span class="hidden text-line-strong sm:inline">/</span>
-            <span class="truncate font-bold text-ink">{{ title }}</span>
+            <span class="truncate text-[15px] font-extrabold text-ink sm:text-sm sm:font-bold">{{ title }}</span>
           </div>
         </div>
 
-        <div class="flex items-center gap-2 sm:gap-2.5">
+        <div class="flex shrink-0 items-center gap-1.5 sm:gap-2.5">
           <button
             type="button"
             class="hidden items-center gap-2 rounded-xl border border-line bg-surface-soft px-3 py-1.5 text-xs font-semibold text-muted transition hover:border-brand-200 hover:bg-white hover:text-ink md:inline-flex"
@@ -288,7 +313,7 @@ function logout() {
 
           <button
             type="button"
-            class="relative inline-flex items-center gap-1.5 rounded-xl border px-3 py-1.5 text-xs font-bold transition"
+            class="relative inline-flex h-9 items-center gap-1.5 rounded-xl border px-2.5 text-xs font-bold transition sm:h-auto sm:px-3 sm:py-1.5"
             :class="helpOpen
               ? 'border-brand-600 bg-brand-600 text-white shadow-xs'
               : 'border-line bg-white text-ink-2 hover:border-brand-200 hover:bg-brand-50 hover:text-brand-700'"
@@ -310,25 +335,25 @@ function logout() {
           <Link
             v-if="!isScanPage"
             href="/receipts/scan"
-            class="inline-flex items-center gap-1.5 rounded-xl bg-gradient-to-r from-brand-500 to-brand-700 px-3 py-1.5 text-xs font-bold text-white shadow-xs transition hover:brightness-110"
+            class="hidden items-center gap-1.5 rounded-xl bg-gradient-to-r from-brand-500 to-brand-700 px-3 py-1.5 text-xs font-bold text-white shadow-xs transition hover:brightness-110 sm:inline-flex"
           >
             <svg class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z" /><circle cx="12" cy="13" r="4" /></svg>
-            <span class="hidden sm:inline">Quét bill</span>
+            <span>Quét bill</span>
           </Link>
 
           <div v-if="authUser" class="hidden border-l border-line pl-2.5 text-right sm:block">
             <div class="text-xs font-bold leading-4 text-ink">{{ authUser.name }}</div>
             <div class="text-[11px] leading-4 muted">
-              {{ authUser.has_global_access ? 'Toàn hệ thống' : (authUser.company_name || 'Chưa gắn công ty') }}
+              {{ authUser.has_global_access ? 'Toàn hệ thống' : (authUser.restaurant_name ? `${authUser.company_name || ''} · ${authUser.restaurant_name}` : (authUser.company_name || 'Chưa gắn công ty')) }}
             </div>
           </div>
-          <div class="flex h-8 w-8 items-center justify-center rounded-full bg-brand-900 text-[11px] font-extrabold text-brand-400 shadow-xs" :title="authUser?.email">
+          <div class="hidden h-8 w-8 items-center justify-center rounded-full bg-brand-900 text-[11px] font-extrabold text-brand-400 shadow-xs sm:flex" :title="authUser?.email">
             {{ userInitials }}
           </div>
           <button
             v-if="authUser"
             type="button"
-            class="flex h-8 w-8 items-center justify-center rounded-xl border border-line bg-white text-muted transition hover:border-danger-200 hover:bg-danger-50 hover:text-danger-700"
+            class="hidden h-8 w-8 items-center justify-center rounded-xl border border-line bg-white text-muted transition hover:border-danger-200 hover:bg-danger-50 hover:text-danger-700 sm:flex"
             title="Đăng xuất"
             aria-label="Đăng xuất"
             @click="logout"
@@ -338,13 +363,13 @@ function logout() {
         </div>
       </header>
 
-      <main class="mx-auto max-w-[1480px] px-4 pb-24 pt-6 sm:px-6 lg:px-8 lg:pb-14">
-        <div class="mb-6 flex flex-wrap items-end justify-between gap-4">
-          <div>
-            <h1 class="text-[24px] font-extrabold tracking-[-0.03em] text-ink sm:text-[28px]">{{ title }}</h1>
-            <p v-if="subtitle" class="mt-1 text-sm muted">{{ subtitle }}</p>
+      <main class="mx-auto max-w-[1480px] px-3.5 pb-28 pt-4 sm:px-6 sm:pt-6 lg:px-8 lg:pb-14">
+        <div class="mb-4 flex flex-col gap-3 sm:mb-6 sm:flex-row sm:flex-wrap sm:items-end sm:justify-between sm:gap-4">
+          <div class="min-w-0">
+            <h1 class="text-[21px] font-extrabold tracking-[-0.03em] text-ink sm:text-[27px]">{{ title }}</h1>
+            <p v-if="subtitle" class="mt-0.5 text-xs leading-5 muted sm:mt-1 sm:text-sm">{{ subtitle }}</p>
           </div>
-          <div class="flex flex-wrap items-center gap-2">
+          <div v-if="$slots.actions" class="flex flex-wrap items-center gap-2">
             <slot name="actions" />
           </div>
         </div>
@@ -377,25 +402,37 @@ function logout() {
       </main>
     </div>
 
-    <!-- Thanh thao tác nhanh cố định ở đáy màn hình cho điện thoại -->
-    <nav class="fixed inset-x-0 bottom-0 z-30 border-t border-line bg-white/95 px-2 pb-[max(0.45rem,env(safe-area-inset-bottom))] pt-1.5 backdrop-blur-md lg:hidden">
-      <div class="mx-auto grid max-w-md grid-cols-4 items-center gap-1">
-        <Link href="/" :class="active('/') ? 'bg-brand-50 text-brand-600' : 'text-muted'" class="flex flex-col items-center justify-center gap-0.5 rounded-xl py-1.5 text-[11px] font-bold transition">
+    <!-- Thanh điều hướng 5 nút tầm ngón cái cố định ở đáy màn hình cho điện thoại -->
+    <nav class="fixed inset-x-0 bottom-0 z-30 border-t border-line bg-white/96 px-1.5 pb-[max(0.45rem,env(safe-area-inset-bottom))] pt-1.5 shadow-[0_-6px_24px_-12px_rgba(9,30,26,0.16)] backdrop-blur-md lg:hidden" aria-label="Điều hướng di động">
+      <div class="mx-auto grid max-w-lg grid-cols-5 items-end gap-0.5">
+        <Link href="/" :class="active('/') ? 'bg-brand-50 text-brand-600' : 'text-muted'" class="flex flex-col items-center justify-center gap-0.5 rounded-xl py-1.5 text-[10.5px] font-bold transition">
           <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="9" rx="1.5" /><rect x="14" y="3" width="7" height="5" rx="1.5" /><rect x="14" y="12" width="7" height="9" rx="1.5" /><rect x="3" y="16" width="7" height="5" rx="1.5" /></svg>
           <span>Tổng quan</span>
         </Link>
-        <Link href="/invoices" :class="active('/invoices') ? 'bg-brand-50 text-brand-600' : 'text-muted'" class="flex flex-col items-center justify-center gap-0.5 rounded-xl py-1.5 text-[11px] font-bold transition">
+        <Link href="/invoices" :class="active('/invoices') ? 'bg-brand-50 text-brand-600' : 'text-muted'" class="flex flex-col items-center justify-center gap-0.5 rounded-xl py-1.5 text-[10.5px] font-bold transition">
           <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 2h12v20l-3-2-3 2-3-2-3 2V2z" /><path d="M9 8h6" /><path d="M9 12h6" /></svg>
           <span>Hóa đơn</span>
         </Link>
-        <Link href="/receipts/scan" class="flex flex-col items-center justify-center gap-0.5 rounded-xl bg-gradient-to-r from-brand-500 to-brand-700 py-1.5 text-[11px] font-bold text-white shadow-md">
-          <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z" /><circle cx="12" cy="13" r="4" /></svg>
+        <Link
+          href="/receipts/scan"
+          class="-mt-3 flex flex-col items-center justify-center gap-0.5 rounded-2xl bg-gradient-to-br from-brand-500 to-brand-700 py-2 text-[10.5px] font-extrabold text-white shadow-lg shadow-brand-900/25 ring-4 ring-white transition active:scale-95"
+        >
+          <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z" /><circle cx="12" cy="13" r="4" /></svg>
           <span>Quét bill</span>
         </Link>
-        <Link href="/reports" :class="active('/reports') ? 'bg-brand-50 text-brand-600' : 'text-muted'" class="flex flex-col items-center justify-center gap-0.5 rounded-xl py-1.5 text-[11px] font-bold transition">
+        <Link href="/reports" :class="active('/reports') ? 'bg-brand-50 text-brand-600' : 'text-muted'" class="flex flex-col items-center justify-center gap-0.5 rounded-xl py-1.5 text-[10.5px] font-bold transition">
           <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18" /><path d="M7 15l4-4 3 3 5-6" /></svg>
           <span>Báo cáo</span>
         </Link>
+        <button
+          type="button"
+          :class="open || isSecondaryPage ? 'bg-brand-50 text-brand-600' : 'text-muted'"
+          class="flex flex-col items-center justify-center gap-0.5 rounded-xl py-1.5 text-[10.5px] font-bold transition"
+          @click="open = true"
+        >
+          <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1.5" /><rect x="14" y="3" width="7" height="7" rx="1.5" /><rect x="3" y="14" width="7" height="7" rx="1.5" /><rect x="14" y="14" width="7" height="7" rx="1.5" /></svg>
+          <span>Menu</span>
+        </button>
       </div>
     </nav>
 

@@ -54,63 +54,63 @@ function openInvoice(id) {
       </Link>
     </template>
 
-    <!-- Dải thao tác nhanh 1 chạm đồng nhất bảng màu thương hiệu -->
-    <section class="mb-5 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+    <!-- Dải thao tác nhanh 1 chạm: gọn 2x2 trên mobile, 4 cột trên desktop -->
+    <section class="mb-4 grid grid-cols-2 gap-2.5 sm:mb-5 sm:gap-3 xl:grid-cols-4">
       <Link
         href="/receipts/scan"
-        class="group relative flex items-center gap-3.5 overflow-hidden rounded-2xl bg-gradient-to-br from-brand-600 via-brand-700 to-brand-900 p-4 text-white shadow-md transition hover:-translate-y-0.5 hover:shadow-lg"
+        class="group relative flex items-center gap-2.5 overflow-hidden rounded-2xl bg-gradient-to-br from-brand-600 via-brand-700 to-brand-900 p-3 text-white shadow-md transition hover:-translate-y-0.5 hover:shadow-lg sm:gap-3.5 sm:p-4"
       >
-        <div class="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-white/14 text-brand-400 ring-1 ring-white/20 transition group-hover:scale-105">
-          <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z" /><circle cx="12" cy="13" r="4" /></svg>
+        <div class="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-white/14 text-brand-400 ring-1 ring-white/20 transition group-hover:scale-105 sm:h-11 sm:w-11">
+          <svg class="h-4 w-4 sm:h-5 sm:w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z" /><circle cx="12" cy="13" r="4" /></svg>
         </div>
         <div class="min-w-0 flex-1">
-          <div class="text-sm font-extrabold">Quét hóa đơn mới</div>
-          <div class="truncate text-xs text-brand-100/80">Chụp trực tiếp hoặc tải ảnh bill</div>
+          <div class="truncate text-xs font-extrabold sm:text-sm">Quét hóa đơn</div>
+          <div class="hidden truncate text-xs text-brand-100/80 sm:block">Chụp trực tiếp hoặc tải ảnh bill</div>
         </div>
-        <svg class="h-4 w-4 shrink-0 text-brand-400 transition group-hover:translate-x-0.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6" /></svg>
+        <svg class="hidden h-4 w-4 shrink-0 text-brand-400 transition group-hover:translate-x-0.5 sm:block" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6" /></svg>
       </Link>
 
-      <Link href="/invoices" class="panel panel-interactive group flex items-center gap-3.5 p-4">
-        <div class="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-brand-50 text-brand-600 ring-1 ring-brand-200/70 transition group-hover:bg-brand-600 group-hover:text-white">
-          <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M6 2h12v20l-3-2-3 2-3-2-3 2V2z" /><path d="M9 8h6" /><path d="M9 12h6" /></svg>
+      <Link href="/invoices" class="panel panel-interactive group flex items-center gap-2.5 p-3 sm:gap-3.5 sm:p-4">
+        <div class="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-brand-50 text-brand-600 ring-1 ring-brand-200/70 transition group-hover:bg-brand-600 group-hover:text-white sm:h-11 sm:w-11">
+          <svg class="h-4 w-4 sm:h-5 sm:w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M6 2h12v20l-3-2-3 2-3-2-3 2V2z" /><path d="M9 8h6" /><path d="M9 12h6" /></svg>
         </div>
         <div class="min-w-0 flex-1">
-          <div class="text-sm font-extrabold text-ink">Quản lý hóa đơn</div>
-          <div class="truncate text-xs muted">Tìm nhanh theo mã, POS, NCC</div>
+          <div class="truncate text-xs font-extrabold text-ink sm:text-sm">Hóa đơn</div>
+          <div class="hidden truncate text-xs muted sm:block">Tìm nhanh theo mã, POS, NCC</div>
         </div>
-        <svg class="h-4 w-4 shrink-0 text-subtle transition group-hover:translate-x-0.5 group-hover:text-brand-600" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6" /></svg>
+        <svg class="hidden h-4 w-4 shrink-0 text-subtle transition group-hover:translate-x-0.5 group-hover:text-brand-600 sm:block" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6" /></svg>
       </Link>
 
-      <Link href="/reports" class="panel panel-interactive group flex items-center gap-3.5 p-4">
-        <div class="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-brand-50 text-brand-600 ring-1 ring-brand-200/70 transition group-hover:bg-brand-600 group-hover:text-white">
-          <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18" /><path d="M7 15l4-4 3 3 5-6" /></svg>
+      <Link href="/reports" class="panel panel-interactive group flex items-center gap-2.5 p-3 sm:gap-3.5 sm:p-4">
+        <div class="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-brand-50 text-brand-600 ring-1 ring-brand-200/70 transition group-hover:bg-brand-600 group-hover:text-white sm:h-11 sm:w-11">
+          <svg class="h-4 w-4 sm:h-5 sm:w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18" /><path d="M7 15l4-4 3 3 5-6" /></svg>
         </div>
         <div class="min-w-0 flex-1">
-          <div class="text-sm font-extrabold text-ink">Báo cáo đa chiều</div>
-          <div class="truncate text-xs muted">Chi nhánh, NCC, sản phẩm &amp; thuế</div>
+          <div class="truncate text-xs font-extrabold text-ink sm:text-sm">Báo cáo</div>
+          <div class="hidden truncate text-xs muted sm:block">Chi nhánh, NCC, sản phẩm &amp; thuế</div>
         </div>
-        <svg class="h-4 w-4 shrink-0 text-subtle transition group-hover:translate-x-0.5 group-hover:text-brand-600" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6" /></svg>
+        <svg class="hidden h-4 w-4 shrink-0 text-subtle transition group-hover:translate-x-0.5 group-hover:text-brand-600 sm:block" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6" /></svg>
       </Link>
 
-      <Link href="/suppliers" class="panel panel-interactive group flex items-center gap-3.5 p-4">
-        <div class="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-brand-50 text-brand-600 ring-1 ring-brand-200/70 transition group-hover:bg-brand-600 group-hover:text-white">
-          <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M16 3H5a2 2 0 0 0-2 2v11h13V3z" /><path d="M16 8h4l2 3v5h-6V8z" /><circle cx="7.5" cy="18.5" r="2" /><circle cx="18.5" cy="18.5" r="2" /></svg>
+      <Link href="/suppliers" class="panel panel-interactive group flex items-center gap-2.5 p-3 sm:gap-3.5 sm:p-4">
+        <div class="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-brand-50 text-brand-600 ring-1 ring-brand-200/70 transition group-hover:bg-brand-600 group-hover:text-white sm:h-11 sm:w-11">
+          <svg class="h-4 w-4 sm:h-5 sm:w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M16 3H5a2 2 0 0 0-2 2v11h13V3z" /><path d="M16 8h4l2 3v5h-6V8z" /><circle cx="7.5" cy="18.5" r="2" /><circle cx="18.5" cy="18.5" r="2" /></svg>
         </div>
         <div class="min-w-0 flex-1">
-          <div class="text-sm font-extrabold text-ink">Danh mục đối tác</div>
-          <div class="truncate text-xs muted">Nhà cung cấp, nhóm hàng &amp; món</div>
+          <div class="truncate text-xs font-extrabold text-ink sm:text-sm">Danh mục</div>
+          <div class="hidden truncate text-xs muted sm:block">Nhà cung cấp, nhóm hàng &amp; món</div>
         </div>
-        <svg class="h-4 w-4 shrink-0 text-subtle transition group-hover:translate-x-0.5 group-hover:text-brand-600" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6" /></svg>
+        <svg class="hidden h-4 w-4 shrink-0 text-subtle transition group-hover:translate-x-0.5 group-hover:text-brand-600 sm:block" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6" /></svg>
       </Link>
     </section>
 
-    <div class="mb-5">
+    <div class="mb-4 sm:mb-5">
       <FilterBar target="/" :initial="filters" :companies="companies" :restaurants="restaurants" :currencies="currencies" />
     </div>
 
     <CurrencySummary :rows="currencySummaries" :selected-currency="selectedCurrency" :filters="filters" target="/" />
 
-    <div class="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+    <div class="grid grid-cols-2 gap-2.5 sm:gap-4 xl:grid-cols-4">
       <MetricCard label="Tổng bán ra" :value="formatMoney(overview.sell_total)" note="Tiền thực thu từ bill đã xác nhận" tone="green" icon="sell" />
       <MetricCard label="Tổng mua vào" :value="formatMoney(overview.buy_total)" note="Tiền thực chi từ bill đã xác nhận" tone="amber" icon="buy" />
       <MetricCard label="Chênh lệch" :value="formatMoney(overview.net_total)" note="Bán ra trừ mua vào" tone="teal" icon="net" />
@@ -205,7 +205,37 @@ function openInvoice(id) {
         </Link>
       </div>
 
-      <div v-if="recent.length" class="overflow-x-auto">
+      <!-- Dạng thẻ tối ưu cho điện thoại -->
+      <div v-if="recent.length" class="divide-y divide-line md:hidden">
+        <button
+          v-for="invoice in recent"
+          :key="'m-' + invoice.id"
+          type="button"
+          class="flex w-full items-start justify-between gap-3 px-4 py-3.5 text-left transition active:bg-brand-50"
+          @click="openInvoice(invoice.id)"
+        >
+          <div class="min-w-0 flex-1">
+            <div class="flex flex-wrap items-center gap-1.5">
+              <span class="truncate text-sm font-extrabold text-brand-700">{{ invoice.receipt_code || `#${invoice.id}` }}</span>
+              <span :class="invoice.type === 'buy' ? 'badge-amber' : 'badge-green'" class="badge">{{ invoice.type === 'buy' ? 'Mua' : 'Bán' }}</span>
+              <span v-if="invoice.status === 'draft'" class="badge badge-slate">Nháp</span>
+            </div>
+            <div class="mt-1 truncate text-xs font-semibold text-ink">{{ invoice.supplier_name || 'Chưa rõ nhà cung cấp' }}</div>
+            <div class="mt-0.5 flex flex-wrap items-center gap-x-2 text-[11px] muted">
+              <span>{{ invoice.restaurant?.name || '—' }}</span>
+              <span>·</span>
+              <span>{{ date(invoice.issued_at) }}</span>
+            </div>
+          </div>
+          <div class="shrink-0 text-right tabular-nums">
+            <div class="text-sm font-extrabold text-brand-700">{{ money(invoice.payable_amount ?? invoice.total_amount, invoice.currency || 'EUR') }}</div>
+            <div v-if="invoice.payable_amount && invoice.payable_amount !== invoice.total_amount" class="text-[11px] muted">{{ money(invoice.total_amount, invoice.currency || 'EUR') }}</div>
+          </div>
+        </button>
+      </div>
+
+      <!-- Dạng bảng cho máy tính bảng & desktop -->
+      <div v-if="recent.length" class="hidden overflow-x-auto md:block">
         <table class="data-table">
           <thead>
             <tr>

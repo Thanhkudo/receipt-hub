@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Models;
 
+use App\Models\Concerns\RecordsActivity;
 use App\Models\Concerns\TracksUserAudit;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Cache;
@@ -16,7 +17,7 @@ use Illuminate\Support\Facades\Schema;
  */
 class HelpGuide extends Model
 {
-    use TracksUserAudit;
+    use RecordsActivity, TracksUserAudit;
 
     /** Khóa cache lưu danh sách hướng dẫn đang kích hoạt. */
     public const CACHE_KEY = 'help_guides.active.v2';
@@ -36,6 +37,7 @@ class HelpGuide extends Model
         '/products' => 'Sản phẩm / món ăn',
         '/users' => 'Quản lý người dùng',
         '/help-guides' => 'Cấu hình hướng dẫn sử dụng',
+        '/activity-logs' => 'Nhật ký hoạt động hệ thống',
     ];
 
     protected $fillable = [

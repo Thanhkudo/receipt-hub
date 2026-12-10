@@ -4,11 +4,12 @@
  * hỗ trợ chọn nhanh mốc thời gian 1 chạm (Hôm nay, 7 ngày, Tháng này, Tháng trước, Năm nay),
  * tự động áp dụng khi đổi danh sách chọn và đếm số bộ lọc đang kích hoạt.
  */
-import { computed, reactive } from 'vue';
+import { computed, reactive, ref } from 'vue';
 import { router, usePage } from '@inertiajs/vue3';
 
 const page = usePage();
 const canSelectAllCompanies = computed(() => Boolean(page.props.auth?.user?.has_global_access));
+const showMobileFilters = ref(false);
 
 const props = defineProps({
   target: String,
@@ -112,41 +113,58 @@ function clear() {
 </script>
 
 <template>
-  <div class="panel p-4 lg:p-5">
-    <div class="mb-3.5 flex flex-wrap items-center justify-between gap-2.5">
-      <div class="flex flex-wrap items-center gap-2">
+  <div class="panel p-3.5 sm:p-4 lg:p-5">
+    <div class="flex items-center justify-between gap-2 sm:mb-3.5">
+      <div class="flex items-center gap-2">
         <span class="inline-flex items-center gap-1.5 text-xs font-extrabold uppercase tracking-[.1em] text-ink-2">
           <svg class="h-3.5 w-3.5 text-brand-600" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3" /></svg>
           Bộ lọc nhanh
         </span>
         <span v-if="activeFilterCount" class="badge badge-green">{{ activeFilterCount }} đang lọc</span>
-
-        <div class="flex flex-wrap items-center gap-1.5 sm:ml-2">
-          <button
-            v-for="preset in datePresets"
-            :key="preset.key"
-            type="button"
-            class="pill-btn"
-            :class="form.date_from === preset.from && form.date_to === preset.to ? 'pill-active' : ''"
-            @click="pickPreset(preset)"
-          >
-            {{ preset.label }}
-          </button>
-        </div>
       </div>
 
+      <div class="flex items-center gap-1.5">
+        <button
+          v-if="activeFilterCount"
+          type="button"
+          class="inline-flex items-center gap-1 rounded-lg px-2 py-1 text-xs font-bold text-danger-700 transition hover:bg-danger-50"
+          @click="clear"
+        >
+          <svg class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18" /><line x1="6" y1="6" x2="18" y2="18" /></svg>
+          <span class="hidden sm:inline">Xóa bộ lọc</span>
+          <span class="sm:hidden">Xóa</span>
+        </button>
+        <button
+          type="button"
+          class="inline-flex items-center gap-1 rounded-lg border border-line bg-surface-soft px-2.5 py-1 text-xs font-bold text-ink-2 transition sm:hidden"
+          :class="showMobileFilters ? 'border-brand-200 bg-brand-50 text-brand-700' : ''"
+          @click="showMobileFilters = !showMobileFilters"
+        >
+          <span>{{ showMobileFilters ? 'Thu gọn' : 'Lọc chi tiết' }}</span>
+          <svg class="h-3.5 w-3.5 transition-transform" :class="showMobileFilters ? 'rotate-180' : ''" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9" /></svg>
+        </button>
+      </div>
+    </div>
+
+    <!-- Dải mốc thời gian 1 chạm: vuốt ngang 1 hàng trên mobile, tự xuống dòng trên desktop -->
+    <div class="no-scrollbar -mx-1 mt-2.5 flex flex-nowrap items-center gap-1.5 overflow-x-auto px-1 pb-0.5 sm:mx-0 sm:mb-3.5 sm:mt-0 sm:flex-wrap sm:overflow-visible sm:px-0">
       <button
-        v-if="activeFilterCount"
+        v-for="preset in datePresets"
+        :key="preset.key"
         type="button"
-        class="inline-flex items-center gap-1 rounded-lg px-2 py-1 text-xs font-bold text-danger-700 transition hover:bg-danger-50"
-        @click="clear"
+        class="pill-btn shrink-0"
+        :class="form.date_from === preset.from && form.date_to === preset.to ? 'pill-active' : ''"
+        @click="pickPreset(preset)"
       >
-        <svg class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18" /><line x1="6" y1="6" x2="18" y2="18" /></svg>
-        Xóa bộ lọc
+        {{ preset.label }}
       </button>
     </div>
 
-    <form class="grid gap-3 sm:grid-cols-2 xl:grid-cols-8" @submit.prevent="apply">
+    <form
+      :class="showMobileFilters ? 'mt-3.5 grid border-t border-line pt-3.5' : 'hidden sm:grid'"
+      class="gap-3 sm:mt-0 sm:grid-cols-2 sm:border-t-0 sm:pt-0 xl:grid-cols-8"
+      @submit.prevent="apply"
+    >
       <div>
         <label class="label">Từ ngày</label>
         <input v-model="form.date_from" type="date" class="input" @change="apply" />

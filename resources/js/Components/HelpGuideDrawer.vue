@@ -37,13 +37,13 @@ onBeforeUnmount(() => window.removeEventListener('keydown', handleKeydown));
   <!-- Nền mờ trên màn hình nhỏ hơn xl để nhấn ra ngoài là đóng -->
   <div
     v-if="open"
-    class="fixed inset-0 z-30 bg-brand-950/40 backdrop-blur-[2px] xl:hidden"
+    class="fixed inset-0 z-40 bg-brand-950/45 backdrop-blur-[2px] xl:hidden"
     @click="emit('close')"
   ></div>
 
   <aside
     :class="open ? 'translate-x-0' : 'translate-x-full pointer-events-none'"
-    class="fixed inset-y-0 right-0 z-40 flex w-full max-w-[420px] flex-col border-l border-line bg-white shadow-2xl transition-transform duration-200 ease-out"
+    class="fixed inset-y-0 right-0 z-50 flex w-full max-w-[420px] flex-col border-l border-line bg-white shadow-2xl transition-transform duration-200 ease-out xl:z-40"
     aria-label="Hướng dẫn sử dụng"
   >
     <!-- Header thanh hướng dẫn -->
@@ -114,7 +114,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', handleKeydown));
     </div>
 
     <!-- Footer thông tin cập nhật & lối tắt quản trị -->
-    <div class="border-t border-line bg-surface-soft px-5 py-3.5">
+    <div class="border-t border-line bg-surface-soft px-5 pt-3.5 pb-[max(0.9rem,env(safe-area-inset-bottom))]">
       <div class="flex flex-wrap items-center justify-between gap-2">
         <span class="text-[11px] muted">
           <template v-if="guide?.updated_at">Cập nhật: <strong class="text-ink-2">{{ date(guide.updated_at) }}</strong></template>

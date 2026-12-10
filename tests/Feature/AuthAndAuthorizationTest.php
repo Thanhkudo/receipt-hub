@@ -86,6 +86,114 @@ final class AuthAndAuthorizationTest extends TestCase
         $this->assertSame($user->id, $user->updated_by);
     }
 
+    public function test_user_registers_with_company_and_branch_and_receives_default_branch_on_scan(): void
+    {
+        $companyA = Company::query()->create(['name' => 'Alpha GmbH', 'is_active' => true]);
+        $branchA1 = Restaurant::query()->create(['company_id' => $companyA->id, 'name' => 'Berlin Mitte', 'address' => 'Alex 1', 'is_active' => true]);
+        $branchA2 = Restaurant::query()->create(['company_id' => $companyA->id, 'name' => 'Berlin Kreuzberg', 'address' => 'Oranien 10', 'is_active' => true]);
+
+        $companyB = Company::query()->create(['name' => 'Beta GmbH', 'is_active' => true]);
+        $branchB1 = Restaurant::query()->create(['company_id' => $companyB->id, 'name' => 'Munich Center', 'address' => 'Marienplatz 1', 'is_active' => true]);
+
+        // Trang đăng ký trả cả danh sách công ty và chi nhánh hoạt động
+        $this->get('/register')->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('Auth/Register')
+                ->has('companies', 2)
+                ->has('restaurants', 3)
+            );
+
+        // Nếu công ty đã có chi nhánh thì bắt buộc chọn chi nhánh
+        $this->post('/register', [
+            'name' => 'Nhân viên thiếu CN',
+            'email' => 'missing-branch@example.com',
+            'password' => 'secret1234',
+            'password_confirmation' => 'secret1234',
+            'company_mode' => 'existing',
+            'company_id' => $companyA->id,
+        ])->assertSessionHasErrors('restaurant_id');
+
+        // Không được chọn chi nhánh của công ty khác
+        $this->post('/register', [
+            'name' => 'Nhân viên sai CN',
+            'email' => 'wrong-branch@example.com',
+            'password' => 'secret1234',
+            'password_confirmation' => 'secret1234',
+            'company_mode' => 'existing',
+            'company_id' => $companyA->id,
+            'restaurant_id' => $branchB1->id,
+        ])->assertSessionHasErrors('restaurant_id');
+
+        // Đăng ký hợp lệ kèm chi nhánh Branch A2
+        $this->post('/register', [
+            'name' => 'Nhân viên Kreuzberg',
+            'email' => 'kreuzberg@example.com',
+            'password' => 'secret1234',
+            'password_confirmation' => 'secret1234',
+            'company_mode' => 'existing',
+            'company_id' => $companyA->id,
+            'restaurant_id' => $branchA2->id,
+        ])->assertRedirect('/');
+
+        $user = User::query()->where('email', 'kreuzberg@example.com')->firstOrFail();
+        $this->assertSame($companyA->id, $user->company_id);
+        $this->assertSame($branchA2->id, $user->restaurant_id);
+
+        // Khi mở trang Quét hóa đơn, Inertia chia sẻ đúng restaurant_id & restaurant_name của nhân viên để tự động selected
+        $this->actingAs($user)->get('/receipts/scan')->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('Receipts/Scan')
+                ->where('auth.user.company_id', $companyA->id)
+                ->where('auth.user.restaurant_id', $branchA2->id)
+                ->where('auth.user.restaurant_name', 'Berlin Kreuzberg')
+                ->has('restaurants', 2)
+                ->etc()
+            );
+
+        // Quản trị viên có thể đổi chi nhánh mặc định tại /users (nhưng bị chặn nếu chọn chi nhánh công ty khác)
+        $admin = User::factory()->superadmin()->create();
+        $this->actingAs($admin)->patch('/users/'.$user->id, [
+            'name' => $user->name,
+            'email' => $user->email,
+            'company_id' => $companyA->id,
+            'restaurant_id' => $branchB1->id,
+            'is_active' => true,
+        ])->assertSessionHasErrors('restaurant_id');
+
+        $this->actingAs($admin)->patch('/users/'.$user->id, [
+            'name' => $user->name,
+            'email' => $user->email,
+            'company_id' => $companyA->id,
+            'restaurant_id' => $branchA1->id,
+            'is_active' => true,
+        ])->assertRedirect();
+
+        $this->assertSame($branchA1->id, $user->fresh()->restaurant_id);
+    }
+
+    public function test_user_can_register_new_company_with_initial_branch(): void
+    {
+        $this->post('/register', [
+            'name' => 'Chủ Quán Phở',
+            'email' => 'owner@phohanoi.test',
+            'password' => 'secret1234',
+            'password_confirmation' => 'secret1234',
+            'company_mode' => 'new',
+            'company_name' => 'Phở Hà Nội GmbH',
+            'company_code' => 'PHN',
+            'restaurant_name' => 'Cơ sở Hamburg',
+            'restaurant_address' => 'Mönckebergstr. 7, Hamburg',
+        ])->assertRedirect('/');
+
+        $user = User::query()->where('email', 'owner@phohanoi.test')->firstOrFail();
+        $branch = Restaurant::query()->where('company_id', $user->company_id)->firstOrFail();
+
+        $this->assertSame('Cơ sở Hamburg', $branch->name);
+        $this->assertSame($branch->id, $user->restaurant_id);
+        $this->assertSame($user->id, $branch->created_by);
+        $this->assertSame($user->id, $branch->updated_by);
+    }
+
     public function test_login_logout_and_inactive_user_restrictions(): void
     {
         $company = Company::query()->create(['name' => 'Alpha GmbH', 'is_active' => true]);

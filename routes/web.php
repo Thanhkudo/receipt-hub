@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use App\Http\Controllers\ActivityLogController;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\CompanyController;
 use App\Http\Controllers\DashboardController;
@@ -99,4 +100,8 @@ Route::middleware(['auth', EnsureUserIsActive::class])->group(function (): void 
     Route::patch('/help-guides/{helpGuide}', [HelpGuideController::class, 'update'])->name('help-guides.update');
     Route::patch('/help-guides/{helpGuide}/toggle', [HelpGuideController::class, 'toggle'])->name('help-guides.toggle');
     Route::delete('/help-guides/{helpGuide}', [HelpGuideController::class, 'destroy'])->name('help-guides.destroy');
+
+    // Theo dõi nhật ký hoạt động hệ thống (chỉ tài khoản quản trị toàn hệ thống)
+    Route::get('/activity-logs', [ActivityLogController::class, 'index'])->name('activity-logs.index');
+    Route::delete('/activity-logs/prune', [ActivityLogController::class, 'prune'])->name('activity-logs.prune');
 });

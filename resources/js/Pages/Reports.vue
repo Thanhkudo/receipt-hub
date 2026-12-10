@@ -84,7 +84,7 @@ function drilldownInvoices(params) {
       <CurrencySummary :rows="currencySummaries" :selected-currency="selectedCurrency" :filters="filters" target="/reports" />
     </div>
 
-    <div class="mt-5 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+    <div class="mt-4 grid grid-cols-2 gap-2.5 sm:mt-5 sm:gap-4 xl:grid-cols-4">
       <MetricCard label="Bán ra" :value="formatMoney(overview.sell_total)" note="Tiền thực thu từ bill đã xác nhận" tone="green" icon="sell" />
       <MetricCard label="Mua vào" :value="formatMoney(overview.buy_total)" note="Tiền thực chi từ bill đã xác nhận" tone="amber" icon="buy" />
       <MetricCard label="Chênh lệch" :value="formatMoney(overview.net_total)" note="Bán ra − mua vào" tone="teal" icon="net" />
@@ -133,7 +133,7 @@ function drilldownInvoices(params) {
           </div>
         </div>
 
-        <div class="mt-4 flex flex-wrap gap-2">
+        <div class="no-scrollbar -mx-1 mt-4 flex flex-nowrap gap-2 overflow-x-auto px-1 pb-0.5 sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0">
           <button
             v-for="t in tabs"
             :key="t.id"

@@ -26,7 +26,7 @@ final class ResolveCategoryAndProductAction
      * Tìm sản phẩm & nhóm hàng phù hợp theo thứ tự ưu tiên:
      * 1. Sản phẩm người dùng chọn tay -> 2. Khớp alias (chính xác / mờ) -> 3. Khớp slug/tên sản phẩm -> 4. Gợi ý hoặc tự tạo mới.
      */
-    public function resolve(ParsedReceiptItemData $item, ?string $supplierName, InvoiceType $type, bool $persist = false): ResolvedReceiptItemData
+    public function resolve(ParsedReceiptItemData $item, ?string $supplierName, InvoiceType $type, bool $persist = false, ?int $sourceInvoiceId = null): ResolvedReceiptItemData
     {
         // 1. Ưu tiên cao nhất: sản phẩm người dùng đã chọn thủ công trên màn hình Review
         if ($item->selectedProductId !== null) {
@@ -98,7 +98,7 @@ final class ResolveCategoryAndProductAction
             if ($existing !== null && $existing->category_id !== $category->id) {
                 $productSlug .= '-'.$category->id;
             }
-            $product = $this->createProductSafely($category->id, $productSlug, $productName, $item);
+            $product = $this->createProductSafely($category->id, $productSlug, $productName, $item, $sourceInvoiceId);
             $this->saveAlias($item, $supplierName, $product, $item->selectedCategoryId !== null);
         }
 
@@ -153,11 +153,12 @@ final class ResolveCategoryAndProductAction
      * Tạo mới hoặc tái sử dụng sản phẩm an toàn trước race condition `products.slug`:
      * nếu giao dịch khác vừa tạo đúng slug cho cùng nhóm hàng thì tái sử dụng; nếu khác nhóm thì nối hậu tố `-categoryId`.
      */
-    private function createProductSafely(int $categoryId, string $productSlug, string $productName, ParsedReceiptItemData $item): Product
+    private function createProductSafely(int $categoryId, string $productSlug, string $productName, ParsedReceiptItemData $item, ?int $sourceInvoiceId = null): Product
     {
         $attributes = [
             'category_id' => $categoryId, 'name' => $productName, 'default_unit' => $item->unit,
             'default_tax_rate' => $item->taxRate, 'is_auto_created' => true,
+            'source_invoice_id' => $sourceInvoiceId,
         ];
 
         $existing = Product::query()->where('slug', $productSlug)->first();

@@ -71,7 +71,17 @@
     -moz-osx-font-smoothing: grayscale;
   }
   button, input, select, textarea { font: inherit; }
+  button, a, [role="button"] { touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
   button { cursor: pointer; }
+}
+
+/* Ẩn thanh cuộn ngang cho dải nút lọc vuốt 1 hàng trên di động */
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
 }
 
 .panel {
@@ -102,6 +112,25 @@
 .input:hover:not(:disabled) { border-color: #a4beb5; }
 .input:focus { border-color: var(--color-brand-600); box-shadow: 0 0 0 3.5px rgba(15, 110, 93, .13); }
 .input:disabled { background: var(--color-surface-soft); color: var(--color-muted); cursor: not-allowed; }
+
+/* Ngăn Safari trên iPhone tự động zoom trang khi chạm vào ô nhập nhỏ hơn 16px */
+@media (max-width: 639px) {
+  .input {
+    font-size: 16px;
+    padding: .66rem .85rem;
+  }
+  .btn-primary, .btn-soft, .btn-danger {
+    min-height: 42px;
+  }
+  .icon-btn {
+    width: 38px;
+    height: 38px;
+  }
+  .pill-btn {
+    padding: .42rem .85rem;
+    font-size: .78rem;
+  }
+}
 
 .label {
   display: block;
@@ -303,4 +332,12 @@
 }
 .animate-drawer-slide {
   animation: drawer-slide .2s cubic-bezier(.16, 1, .3, 1) both;
+}
+
+@keyframes sheet-up {
+  from { opacity: 0; transform: translateY(28px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+.animate-sheet-up {
+  animation: sheet-up .22s cubic-bezier(.16, 1, .3, 1) both;
 }

@@ -238,7 +238,8 @@ final class VeryfiReceiptProvider implements ReceiptVisionProviderInterface
             if ($cleanRaw === '') {
                 $cleanRaw = $rawDesc;
             }
-            $normalized = $this->cleanString($entry['normalized_description'] ?? null) ?? $cleanRaw;
+            // Giữ nguyên tên sản phẩm đúng như in trên bill (không dùng normalized_description do Veryfi tự viết lại)
+            $normalized = $cleanRaw;
             $categoryName = $this->cleanString($entry['category'] ?? null);
 
             if ($unitPrice === null && $lineTotal !== null && (float) $qty === 1.0) {

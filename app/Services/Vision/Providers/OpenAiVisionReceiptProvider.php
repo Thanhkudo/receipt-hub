@@ -91,6 +91,16 @@ final class OpenAiVisionReceiptProvider implements ReceiptVisionProviderInterfac
                         throw new RuntimeException('Dữ liệu trả về từ AI không hợp lệ. Vui lòng thử quét lại.');
                     }
 
+                    // Giữ nguyên tên sản phẩm đúng như in trên bill (đặt null để DTO tự lấy đúng raw_name sau khi tách giá/SL dính đuôi)
+                    if (is_array($payload['items'] ?? null)) {
+                        foreach ($payload['items'] as &$item) {
+                            if (is_array($item) && is_string($item['raw_name'] ?? null) && trim($item['raw_name']) !== '') {
+                                $item['normalized_name'] = null;
+                            }
+                        }
+                        unset($item);
+                    }
+
                     return ParsedReceiptData::fromPayload($payload);
                 }
             }

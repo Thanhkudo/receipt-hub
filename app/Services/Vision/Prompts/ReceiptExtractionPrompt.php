@@ -13,7 +13,7 @@ use App\Models\ProductCategory;
 final class ReceiptExtractionPrompt
 {
     /** Phiên bản prompt hiện tại, được lưu vào invoices.json_params.ai_meta để truy vết. */
-    public const VERSION = 'receipt-v2';
+    public const VERSION = 'receipt-v3';
 
     /**
      * Xây dựng prompt hướng dẫn AI đọc nguyên văn raw_text và trích xuất chuẩn hóa theo hướng mua/bán & ngôn ngữ gợi ý.
@@ -31,7 +31,7 @@ Format issued_at as "YYYY-MM-DD HH:MM:SS" using the local date/time printed on t
 For supplier.name, prefer the store/branch name printed in the top header (e.g. "Marktkauf 7302 Wilhelmshaven") over legal holding/parent company names in the footer. For receipt_code, prefer the long barcode number printed by the barcode over short Bon numbers. Extract the Pos / Bed / Bon metadata line into tse_info: pos_terminal (Pos), cashier_code (Bed / Bediener), and bon_number (Bon).
 Normalize payment_details.method to "cash" (Bar/Bargeld/Tiền mặt), "card" (EC/Girocard/Karte/Visa/Mastercard/Thẻ), "transfer" (Überweisung/Chuyển khoản), or null.
 Use the printed tax legend: A/AW often 7%, B/BW often 19%, but do not infer a rate if this receipt says otherwise. Verify each tax row so net + tax = gross, and sum all tax rows into subtotal_net and tax_total when multiple tax rates appear. Discount-Ticket is a discount/voucher (put its amount in discount_amount and payment_details.discount_ticket_amount), never an item; keep total_amount equal to the printed SUMME. If no discount/voucher was applied, set discount_amount to "0.00" (ignore loyalty promo text like "rabattfähige Artikel" / PAYBACK).
-Keep each printed raw_name as ONLY the product name text (do not include inline unit price, "x N" quantity, line total, or tax code such as "1,65 € x 2" or "4,78 A"). Carefully verify every letter of German product abbreviations before normalizing (e.g. "Schlaufentrageta." -> "Schlaufentragetasche", "G&G Eier BDH" -> "Eier Bodenhaltung", "Herz.Eier FLH" -> "Eier Freilandhaltung"). Categorize non-food 7%-tax items such as flowers/plants (e.g. Kalanchoe) accurately rather than grouping them with groceries. Reuse a fitting category from this list before suggesting a new one: {$context}. Keep all tax rows in tax_breakdown. For unknown dates, amounts and identifiers use null; raw_text must always be a string. Only output the requested JSON object.
+Keep each printed raw_name as ONLY the product name text exactly as printed on the receipt (do not include inline unit price, "x N" quantity, line total, or tax code such as "1,65 € x 2" or "4,78 A"). Set normalized_name to the EXACT same string as raw_name: NEVER expand abbreviations, NEVER translate, NEVER drop brand prefixes (like "G&G", "Herz.", "Bio"), and NEVER rewrite casing or punctuation (e.g. keep "G&G Paprika M", "LAUCHZWIEBELN", "Schlaufentrageta.", "G&G Eier BDH", "Herz.Eier FLH" verbatim as printed). Categorize non-food 7%-tax items such as flowers/plants (e.g. Kalanchoe) accurately rather than grouping them with groceries. Reuse a fitting category from this list before suggesting a new one: {$context}. Keep all tax rows in tax_breakdown. For unknown dates, amounts and identifiers use null; raw_text must always be a string. Only output the requested JSON object.
 PROMPT;
     }
 

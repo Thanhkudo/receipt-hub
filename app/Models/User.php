@@ -6,6 +6,7 @@ namespace App\Models;
 
 // use Illuminate\Contracts\Auth\MustVerifyEmail;
 use App\Enums\UserRole;
+use App\Models\Concerns\RecordsActivity;
 use App\Models\Concerns\TracksUserAudit;
 use Database\Factories\UserFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -19,7 +20,7 @@ use Illuminate\Notifications\Notifiable;
 class User extends Authenticatable
 {
     /** @use HasFactory<UserFactory> */
-    use HasFactory, Notifiable, TracksUserAudit;
+    use HasFactory, Notifiable, RecordsActivity, TracksUserAudit;
 
     /**
      * The attributes that are mass assignable.
@@ -28,6 +29,7 @@ class User extends Authenticatable
      */
     protected $fillable = [
         'company_id',
+        'restaurant_id',
         'name',
         'email',
         'role',
@@ -68,6 +70,14 @@ class User extends Authenticatable
     public function company(): BelongsTo
     {
         return $this->belongsTo(Company::class);
+    }
+
+    /**
+     * Quan hệ tới chi nhánh / nhà hàng mặc định của nhân viên (tự động chọn sẵn khi quét hóa đơn).
+     */
+    public function restaurant(): BelongsTo
+    {
+        return $this->belongsTo(Restaurant::class);
     }
 
     /**

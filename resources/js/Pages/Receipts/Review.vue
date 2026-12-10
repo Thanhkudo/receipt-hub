@@ -55,26 +55,32 @@ const form = useForm({
   cash_given: initialCashGiven,
   change_amount: initialChangeAmount,
   allow_duplicate: false,
-  items: r.items.map((item, index) => ({
-    _uid: nextUid++,
-    raw_name: item.rawName,
-    normalized_name: props.scan.items[index]?.productName || item.normalizedName,
-    category_name: props.scan.items[index]?.categoryName || item.categoryName || '',
-    category_id: props.scan.items[index]?.categoryId || '',
-    product_id: props.scan.items[index]?.productId || '',
-    quantity: Math.max(1, Math.round(Number(item.quantity || 1))),
-    unit: item.unit || '',
-    unit_price: item.unitPrice ?? '',
-    tax_code: item.taxCode || '',
-    tax_rate: item.taxRate ?? '',
-    line_total: item.lineTotal ?? '',
-    is_new_product: props.scan.items[index]?.isNewProduct || false,
-    is_new_category: props.scan.items[index]?.isNewCategory || false,
-  })),
+  items: r.items.map((item, index) => {
+    const resolvedName = props.scan.items[index]?.productName || item.normalizedName || item.rawName;
+    const productId = props.scan.items[index]?.productId || '';
+    return {
+      _uid: nextUid++,
+      _sync_name: !productId && resolvedName === item.rawName,
+      raw_name: item.rawName,
+      normalized_name: resolvedName,
+      category_name: props.scan.items[index]?.categoryName || item.categoryName || '',
+      category_id: props.scan.items[index]?.categoryId || '',
+      product_id: productId,
+      quantity: Math.max(1, Math.round(Number(item.quantity || 1))),
+      unit: item.unit || '',
+      unit_price: item.unitPrice ?? '',
+      tax_code: item.taxCode || '',
+      tax_rate: item.taxRate ?? '',
+      line_total: item.lineTotal ?? '',
+      is_new_product: props.scan.items[index]?.isNewProduct || false,
+      is_new_category: props.scan.items[index]?.isNewCategory || false,
+    };
+  }),
 });
 
 // === 2. Trạng thái xem ảnh gốc & tính toán đối soát tiền, thuế, tiền mặt theo thời gian thực ===
 const view = ref('image');
+const showEvidence = ref(true);
 const zoom = ref(1);
 const rotation = ref(0);
 const expandedUids = ref(new Set());
@@ -132,17 +138,30 @@ function toggleAll() {
 function itemHasError(index) {
   return Object.keys(form.errors).some((k) => k.startsWith(`items.${index}.`));
 }
+/** Đồng bộ tên sản phẩm theo tên in trên bill khi người dùng sửa dòng mới chưa chọn sản phẩm có sẵn. */
+function onRawNameInput(item) {
+  if (item._sync_name && !item.product_id) {
+    item.normalized_name = item.raw_name;
+  }
+}
+/** Ghi nhận khi người dùng chủ động đặt tên sản phẩm khác với tên in trên bill. */
+function onNormalizedNameInput(item) {
+  item._sync_name = item.normalized_name === item.raw_name;
+}
 /** Tự điền tên chuẩn và nhóm hàng khi người dùng chọn một sản phẩm có sẵn cho dòng hàng. */
 function chooseProduct(item) {
   const p = props.products.find((p) => String(p.id) === String(item.product_id));
   if (p) {
     item.normalized_name = p.name;
+    item._sync_name = false;
     item.category_id = p.category_id;
     const c = props.categories.find((c) => c.id === p.category_id);
     item.category_name = c?.name || '';
     item.is_new_product = false;
     item.is_new_category = false;
   } else {
+    item.normalized_name = item.raw_name;
+    item._sync_name = true;
     item.is_new_product = true;
   }
 }
@@ -167,7 +186,7 @@ function chooseSupplier() {
 function addItem() {
   const uid = nextUid++;
   form.items.push({
-    _uid: uid, raw_name: '', normalized_name: '', category_name: '', category_id: '', product_id: '',
+    _uid: uid, _sync_name: true, raw_name: '', normalized_name: '', category_name: '', category_id: '', product_id: '',
     quantity: 1, unit: 'pcs', unit_price: '', tax_code: '', tax_rate: '', line_total: '',
     is_new_product: true, is_new_category: true,
   });
@@ -285,18 +304,25 @@ function discard() {
         <span v-if="item.total_amount !== null && item.total_amount !== ''" class="tabular-nums opacity-85">· {{ money(item.total_amount, item.currency) }}</span>
       </Link>
     </div>
-    <div class="mb-5 grid grid-cols-3 gap-2 rounded-2xl border border-line bg-white p-2 sm:gap-3 sm:p-2.5">
+    <div class="mb-4 flex items-center justify-between gap-2 rounded-2xl border border-line bg-white px-3.5 py-2.5 sm:hidden">
+      <div class="flex items-center gap-2">
+        <span class="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-brand-600 text-xs font-extrabold text-white">3</span>
+        <span class="text-xs font-extrabold text-brand-700">Bước 3/3 · Đối soát &amp; Lưu bill</span>
+      </div>
+      <span class="badge badge-slate tabular-nums">{{ form.items.length }} dòng</span>
+    </div>
+    <div class="mb-5 hidden grid-cols-3 gap-3 rounded-2xl border border-line bg-white p-2.5 sm:grid">
       <div class="flex items-center gap-2.5 rounded-xl px-3 py-2">
         <span class="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-brand-100 text-xs font-extrabold text-brand-700">✓</span>
-        <div class="min-w-0"><div class="truncate text-xs font-bold text-ink-2 sm:text-sm">Chụp / Tải ảnh bill</div></div>
+        <div class="min-w-0"><div class="truncate text-sm font-bold text-ink-2">Chụp / Tải ảnh bill</div></div>
       </div>
       <div class="flex items-center gap-2.5 rounded-xl px-3 py-2">
         <span class="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-brand-100 text-xs font-extrabold text-brand-700">✓</span>
-        <div class="min-w-0"><div class="truncate text-xs font-bold text-ink-2 sm:text-sm">AI phân tích</div></div>
+        <div class="min-w-0"><div class="truncate text-sm font-bold text-ink-2">AI phân tích</div></div>
       </div>
       <div class="flex items-center gap-2.5 rounded-xl bg-brand-50 px-3 py-2">
         <span class="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-brand-600 text-xs font-extrabold text-white">3</span>
-        <div class="min-w-0"><div class="truncate text-xs font-extrabold text-brand-700 sm:text-sm">Đối soát &amp; Lưu</div></div>
+        <div class="min-w-0"><div class="truncate text-sm font-extrabold text-brand-700">Đối soát &amp; Lưu</div></div>
       </div>
     </div>
     <div v-if="scan.duplicates?.length" class="mb-4 rounded-xl border border-warm-200 bg-warm-50 p-4 text-sm text-warm-700"><strong>⚠ Có thể là bill trùng.</strong> Đã tìm thấy <Link v-for="d in scan.duplicates" :key="d.id" :href="d.url" class="ml-1 font-bold underline">bill #{{ d.id }}</Link>. Hãy kiểm tra trước khi lưu.</div>
@@ -317,9 +343,50 @@ function discard() {
       <Link href="/receipts/scan" class="btn-soft !py-1.5 text-xs">← Quét lại ảnh khác</Link>
     </div>
     <div class="grid gap-5 2xl:grid-cols-[minmax(350px,.85fr)_minmax(0,1.15fr)]">
-      <div class="panel h-fit overflow-hidden 2xl:sticky 2xl:top-[80px]"><div class="flex items-center justify-between border-b border-line px-5 py-4"><div><h2 class="section-title">Bằng chứng gốc</h2><p class="text-xs muted">Ảnh và nội dung AI đọc được</p></div><div class="rounded-xl bg-surface-soft p-1 text-xs font-bold"><button type="button" :class="view === 'image' ? 'bg-white text-brand-600 shadow-xs' : 'text-muted'" class="rounded-lg px-3 py-1.5 transition" @click="view = 'image'">Ảnh gốc</button><button type="button" :class="view === 'text' ? 'bg-white text-brand-600 shadow-xs' : 'text-muted'" class="rounded-lg px-3 py-1.5 transition" @click="view = 'text'">Text gốc</button></div></div>
-        <div v-if="view === 'image'"><div class="flex items-center justify-between border-b border-line bg-surface-soft px-4 py-2"><span class="text-[11px] font-semibold muted">Thu phóng &amp; xoay ảnh</span><div class="flex items-center gap-1.5"><button type="button" class="btn-soft !px-2.5 !py-1 text-xs" @click="zoom = Math.max(.5, zoom - .25)">−</button><button type="button" class="min-w-[46px] rounded-lg px-1.5 py-1 text-center font-mono text-xs font-bold text-ink-2 hover:bg-brand-100" title="Đặt lại 100%" @click="resetImageView">{{ Math.round(zoom * 100) }}%</button><button type="button" class="btn-soft !px-2.5 !py-1 text-xs" @click="zoom = Math.min(3, zoom + .25)">＋</button><button type="button" class="btn-soft !px-2.5 !py-1 text-xs" @click="rotation = (rotation + 90) % 360">↻ Xoay</button></div></div><div class="flex h-[650px] items-start justify-center overflow-auto bg-brand-950 p-5"><img :src="`/receipts/pending-image?scan=${encodeURIComponent(scanId)}`" alt="Ảnh hóa đơn gốc" decoding="async" class="max-w-none origin-center rounded-xl bg-white shadow-2xl transition-transform" :style="{ width: `${Math.round(420 * zoom)}px`, transform: `rotate(${rotation}deg)` }" /></div></div>
-        <div v-else class="h-[650px] overflow-auto bg-surface-soft p-5"><pre class="whitespace-pre-wrap break-words font-mono text-sm leading-6 text-ink-2">{{ r.rawText || 'AI không đọc được text từ ảnh này.' }}</pre></div>
+      <div class="panel h-fit overflow-hidden 2xl:sticky 2xl:top-[80px]">
+        <div class="flex flex-wrap items-center justify-between gap-2 border-b border-line px-4 py-3.5 sm:px-5 sm:py-4">
+          <div class="min-w-0">
+            <h2 class="section-title">Bằng chứng gốc</h2>
+            <p class="text-xs muted">Ảnh và nội dung AI đọc được</p>
+          </div>
+          <div class="flex items-center gap-2">
+            <div v-if="showEvidence" class="rounded-xl bg-surface-soft p-1 text-xs font-bold">
+              <button type="button" :class="view === 'image' ? 'bg-white text-brand-600 shadow-xs' : 'text-muted'" class="rounded-lg px-2.5 py-1 transition sm:px-3 sm:py-1.5" @click="view = 'image'">Ảnh gốc</button>
+              <button type="button" :class="view === 'text' ? 'bg-white text-brand-600 shadow-xs' : 'text-muted'" class="rounded-lg px-2.5 py-1 transition sm:px-3 sm:py-1.5" @click="view = 'text'">Text gốc</button>
+            </div>
+            <button
+              type="button"
+              class="btn-soft !min-h-0 !px-2.5 !py-1.5 text-xs 2xl:hidden"
+              @click="showEvidence = !showEvidence"
+            >
+              {{ showEvidence ? 'Thu gọn' : 'Mở ảnh bill' }}
+            </button>
+          </div>
+        </div>
+        <template v-if="showEvidence">
+          <div v-if="view === 'image'">
+            <div class="flex flex-wrap items-center justify-between gap-2 border-b border-line bg-surface-soft px-4 py-2">
+              <span class="text-[11px] font-semibold muted">Thu phóng &amp; xoay ảnh</span>
+              <div class="flex items-center gap-1.5">
+                <button type="button" class="btn-soft !min-h-0 !px-2.5 !py-1 text-xs" @click="zoom = Math.max(.5, zoom - .25)">−</button>
+                <button type="button" class="min-w-[46px] rounded-lg px-1.5 py-1 text-center font-mono text-xs font-bold text-ink-2 hover:bg-brand-100" title="Đặt lại 100%" @click="resetImageView">{{ Math.round(zoom * 100) }}%</button>
+                <button type="button" class="btn-soft !min-h-0 !px-2.5 !py-1 text-xs" @click="zoom = Math.min(3, zoom + .25)">＋</button>
+                <button type="button" class="btn-soft !min-h-0 !px-2.5 !py-1 text-xs" @click="rotation = (rotation + 90) % 360">↻ Xoay</button>
+              </div>
+            </div>
+            <div class="flex h-[300px] items-start justify-center overflow-auto bg-brand-950 p-3 sm:h-[460px] sm:p-5 2xl:h-[650px]">
+              <img
+                :src="`/receipts/pending-image?scan=${encodeURIComponent(scanId)}`"
+                alt="Ảnh hóa đơn gốc"
+                decoding="async"
+                class="origin-center rounded-xl bg-white shadow-2xl transition-transform"
+                :class="zoom === 1 ? 'max-h-full max-w-full object-contain sm:w-[420px] sm:max-h-none' : 'max-w-none'"
+                :style="zoom === 1 ? { transform: `rotate(${rotation}deg)` } : { width: `${Math.round(360 * zoom)}px`, transform: `rotate(${rotation}deg)` }"
+              />
+            </div>
+          </div>
+          <div v-else class="h-[300px] overflow-auto bg-surface-soft p-4 sm:h-[460px] sm:p-5 2xl:h-[650px]"><pre class="whitespace-pre-wrap break-words font-mono text-xs leading-6 text-ink-2 sm:text-sm">{{ r.rawText || 'AI không đọc được text từ ảnh này.' }}</pre></div>
+        </template>
       </div>
       <form class="space-y-5" @submit.prevent="save">
         <section class="panel p-5 lg:p-6"><div class="mb-5 flex flex-wrap items-center justify-between gap-2"><div><h2 class="section-title">Thông tin hóa đơn</h2><p class="text-xs muted">Chỉnh sửa các trường AI đọc chưa chính xác</p></div><div class="flex items-center gap-1.5"><span v-if="type === 'buy' && !form.supplier_id && (form.supplier_name || form.supplier_tax_id)" class="badge badge-amber">Nhà cung cấp mới</span><span v-else-if="type === 'buy' && form.supplier_id" class="badge badge-blue">Đã khớp NCC</span><span :class="form.is_taxable ? 'badge-green' : 'badge-slate'" class="badge">{{ form.is_taxable ? 'Có thuế' : 'Không thuế' }}</span></div></div><div class="grid gap-4 sm:grid-cols-2">
@@ -397,8 +464,8 @@ function discard() {
                   </div>
                 </div>
                 <div class="grid gap-3 sm:grid-cols-2">
-                  <div><label class="label">Tên in trên bill</label><input v-model="item.raw_name" class="input" /><p v-if="form.errors[`items.${index}.raw_name`]" class="error">{{ form.errors[`items.${index}.raw_name`] }}</p></div>
-                  <div><label class="label">Tên chuẩn hóa</label><input v-model="item.normalized_name" class="input" /><p v-if="form.errors[`items.${index}.normalized_name`]" class="error">{{ form.errors[`items.${index}.normalized_name`] }}</p></div>
+                  <div><label class="label">Tên in trên bill</label><input v-model="item.raw_name" class="input" @input="onRawNameInput(item)" /><p v-if="form.errors[`items.${index}.raw_name`]" class="error">{{ form.errors[`items.${index}.raw_name`] }}</p></div>
+                  <div><label class="label">Tên sản phẩm lưu danh mục</label><input v-model="item.normalized_name" class="input" placeholder="Mặc định giữ nguyên như tên trên bill" @input="onNormalizedNameInput(item)" /><p v-if="form.errors[`items.${index}.normalized_name`]" class="error">{{ form.errors[`items.${index}.normalized_name`] }}</p></div>
                   <div><label class="label">Chọn sản phẩm có sẵn</label><select v-model="item.product_id" class="input" @change="chooseProduct(item)"><option value="">Tạo / khớp theo tên</option><option v-for="p in products" :key="p.id" :value="p.id">{{ p.name }}</option></select></div>
                   <div><label class="label">Chọn nhóm có sẵn</label><select v-model="item.category_id" class="input" @change="chooseCategory(item)"><option value="">Nhóm AI đề xuất</option><option v-for="c in categories" :key="c.id" :value="c.id">{{ c.name }}</option></select></div>
                   <div class="sm:col-span-2"><label class="label">Tên nhóm nếu tạo mới</label><input v-model="item.category_name" class="input" /></div>
@@ -464,14 +531,14 @@ function discard() {
           </div>
         </section>
         <div v-if="scan.duplicates?.length" class="rounded-xl border border-warm-200 bg-warm-50 p-4"><label class="flex items-start gap-3 text-sm"><input v-model="form.allow_duplicate" type="checkbox" class="mt-1 accent-brand-600" /><span>Tôi đã kiểm tra bill cũ và vẫn muốn lưu bản này.</span></label></div>
-        <div class="panel sticky bottom-3 z-20 flex flex-wrap items-center justify-between gap-4 border-brand-200 bg-white/95 p-4 shadow-xl backdrop-blur-md sm:px-5">
-          <div class="flex flex-wrap items-center gap-x-5 gap-y-1 text-xs">
-            <div><span class="muted">Tổng dòng hàng: </span><strong class="tabular-nums text-ink">{{ money(sum, form.currency) }}</strong></div>
+        <div class="panel sticky bottom-[74px] z-20 flex flex-col gap-3 border-brand-200 bg-white/96 p-3.5 shadow-xl backdrop-blur-md sm:flex-row sm:flex-wrap sm:items-center sm:justify-between sm:p-4 sm:px-5 lg:bottom-3">
+          <div class="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 text-xs sm:justify-start">
+            <div><span class="muted">Dòng hàng: </span><strong class="tabular-nums text-ink">{{ money(sum, form.currency) }}</strong></div>
             <div><span class="muted">Tổng bill: </span><strong class="tabular-nums text-brand-700">{{ money(totalNum, form.currency) }}</strong></div>
             <span v-if="!liveWarnings.length && form.items.length" class="badge badge-green">✓ Khớp số liệu</span>
-            <span v-else-if="liveWarnings.length" class="badge badge-amber">⚠ Có chênh lệch</span>
+            <span v-else-if="liveWarnings.length" class="badge badge-amber">⚠ Chênh lệch</span>
           </div>
-          <button class="btn-primary min-w-[210px]" type="submit" :disabled="form.processing || !form.items.length || (!!scan.duplicates?.length && !form.allow_duplicate)">
+          <button class="btn-primary w-full sm:w-auto sm:min-w-[210px]" type="submit" :disabled="form.processing || !form.items.length || (!!scan.duplicates?.length && !form.allow_duplicate)">
             <span>{{ form.processing ? 'Đang lưu…' : 'Xác nhận & lưu bill →' }}</span>
             <span v-if="!form.processing" class="hidden rounded bg-white/18 px-1.5 py-0.5 font-mono text-[10px] font-bold text-white/90 sm:inline">Ctrl+↵</span>
           </button>

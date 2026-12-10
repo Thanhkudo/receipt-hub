@@ -5,6 +5,7 @@ namespace App\Models;
 
 use App\Enums\InvoiceStatus;
 use App\Enums\InvoiceType;
+use App\Models\Concerns\RecordsActivity;
 use App\Models\Concerns\TracksUserAudit;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -16,7 +17,7 @@ use Illuminate\Database\Eloquent\SoftDeletes;
  */
 class Invoice extends Model
 {
-    use SoftDeletes, TracksUserAudit;
+    use RecordsActivity, SoftDeletes, TracksUserAudit;
 
     protected $fillable = [
         'restaurant_id',
