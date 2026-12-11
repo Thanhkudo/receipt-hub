@@ -32,6 +32,7 @@ final class ActivityLogController extends Controller
         'product' => 'Sản phẩm',
         'user' => 'Người dùng',
         'help_guide' => 'Hướng dẫn sử dụng',
+        'ai_key' => 'Cấu hình API AI',
         'system' => 'Hệ thống',
     ];
 
@@ -48,6 +49,9 @@ final class ActivityLogController extends Controller
         'updated' => 'Cập nhật',
         'deleted' => 'Xóa',
         'upload_image' => 'Tải ảnh',
+        'activated' => 'Kích hoạt API',
+        'test_connection' => 'Kiểm tra kết nối',
+        'failover' => 'Chuyển dự phòng',
         'pruned' => 'Dọn nhật ký cũ',
     ];
 
@@ -151,20 +155,24 @@ final class ActivityLogController extends Controller
                 'created_at' => $log->created_at?->format('Y-m-d H:i:s'),
             ]);
 
-        // 4. Tính 4 chỉ số tổng quan nhanh ở đầu trang
-        $todayStart = now()->startOfDay();
+        // 4. Tính 4 chỉ số tổng quan nhanh ở đầu trang trong duy nhất 1 truy vấn tổng hợp trên phạm vi 7 ngày gần nhất
+        $todayStart = now()->startOfDay()->format('Y-m-d H:i:s');
+        $sevenDaysAgo = now()->subDays(7)->format('Y-m-d H:i:s');
+        $summaryRow = ActivityLog::query()
+            ->where('created_at', '>=', $sevenDaysAgo)
+            ->selectRaw(
+                "COALESCE(SUM(CASE WHEN created_at >= ? THEN 1 ELSE 0 END), 0) AS today_total,
+                 COALESCE(SUM(CASE WHEN module = 'receipt' AND action IN ('scan_success', 'scan_failed') AND created_at >= ? THEN 1 ELSE 0 END), 0) AS scans_today,
+                 COALESCE(SUM(CASE WHEN level IN ('warning', 'error') THEN 1 ELSE 0 END), 0) AS alerts_7d",
+                [$todayStart, $todayStart],
+            )
+            ->first();
+
         $stats = [
             'filtered_total' => $logs->total(),
-            'today_total' => ActivityLog::query()->where('created_at', '>=', $todayStart)->count(),
-            'scans_today' => ActivityLog::query()
-                ->where('module', 'receipt')
-                ->whereIn('action', ['scan_success', 'scan_failed'])
-                ->where('created_at', '>=', $todayStart)
-                ->count(),
-            'alerts_7d' => ActivityLog::query()
-                ->whereIn('level', ['warning', 'error'])
-                ->where('created_at', '>=', now()->subDays(7))
-                ->count(),
+            'today_total' => (int) ($summaryRow?->today_total ?? 0),
+            'scans_today' => (int) ($summaryRow?->scans_today ?? 0),
+            'alerts_7d' => (int) ($summaryRow?->alerts_7d ?? 0),
         ];
 
         return Inertia::render('ActivityLogs/Index', [

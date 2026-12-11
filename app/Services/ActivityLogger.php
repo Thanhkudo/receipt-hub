@@ -84,7 +84,7 @@ final class ActivityLogger
             /** @var User|null $resolvedActor */
             $resolvedActor = $actor ?? Auth::user();
             $request = app()->bound('request') ? app('request') : null;
-            $httpRequest = $request instanceof Request && ! app()->runningInConsole() ? $request : ($request instanceof Request ? $request : null);
+            $httpRequest = $request instanceof Request ? $request : null;
 
             $resolvedCompanyId = $companyId ?? self::inferCompanyId($subject, $resolvedActor);
             $sanitized = self::sanitizeProperties($properties);

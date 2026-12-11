@@ -9,7 +9,6 @@ use App\Http\Requests\InvoiceUpdateRequest;
 use App\Models\Company;
 use App\Models\Invoice;
 use App\Models\Restaurant;
-use App\Models\Supplier;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -78,7 +77,6 @@ final class InvoiceController extends Controller
             'restaurants' => Restaurant::query()
                 ->when($scopedCompanyId !== null, fn ($q) => $q->where('company_id', $scopedCompanyId))
                 ->orderBy('name')->get(['id', 'company_id', 'name']),
-            'suppliers' => Supplier::query()->orderBy('name')->get(['id', 'name']),
         ]);
     }
 

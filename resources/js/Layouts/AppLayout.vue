@@ -78,6 +78,7 @@ const nav = computed(() => {
       group: 'QUẢN TRỊ',
       links: [
         { label: 'Người dùng', href: '/users', icon: 'users', hint: 'Tài khoản & công ty trực thuộc' },
+        { label: 'Quản lý API AI', href: '/ai-keys', icon: 'ai', hint: 'Chọn mô hình AI, quản lý API Key và kiểm tra kết nối' },
         { label: 'Nhật ký hoạt động', href: '/activity-logs', icon: 'logs', hint: 'Theo dõi lịch sử thao tác người dùng và sự kiện hệ thống' },
         { label: 'Cấu hình hướng dẫn', href: '/help-guides', icon: 'help', hint: 'Soạn thảo tài liệu hướng dẫn cho từng màn hình' },
       ],
@@ -240,6 +241,7 @@ function logout() {
                 <template v-else-if="item.icon === 'suppliers'"><path d="M16 3H5a2 2 0 0 0-2 2v11h13V3z" /><path d="M16 8h4l2 3v5h-6V8z" /><circle cx="7.5" cy="18.5" r="2" /><circle cx="18.5" cy="18.5" r="2" /></template>
                 <template v-else-if="item.icon === 'categories'"><path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z" /><circle cx="7" cy="7" r="1.5" /></template>
                 <template v-else-if="item.icon === 'users'"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" /><circle cx="9" cy="7" r="4" /><path d="M23 21v-2a4 4 0 0 0-3-3.87" /><path d="M16 3.13a4 4 0 0 1 0 7.75" /></template>
+                <template v-else-if="item.icon === 'ai'"><path d="M21 2l-2 2m-7.61 7.61a5.5 5.5 0 1 1-7.778 7.778 5.5 5.5 0 0 1 7.777-7.777zm0 0L15.5 7.5m0 0l3 3L22 7l-3-3m-3.5 3.5L19 4" /></template>
                 <template v-else-if="item.icon === 'logs'"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12" /></template>
                 <template v-else-if="item.icon === 'help'"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z" /><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z" /></template>
                 <template v-else><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z" /><polyline points="3.27 6.96 12 12.01 20.73 6.96" /><line x1="12" y1="22.08" x2="12" y2="12" /></template>
@@ -249,6 +251,24 @@ function logout() {
           </div>
         </div>
       </nav>
+
+      <!-- Nút mở nhanh hướng dẫn ngay trong menu trượt trên mobile -->
+      <div class="px-3 pb-1 lg:hidden">
+        <button
+          type="button"
+          class="flex w-full items-center justify-between gap-2 rounded-xl border border-brand-400/30 bg-brand-400/14 px-3.5 py-2.5 text-xs font-bold text-brand-100 transition hover:bg-brand-400/22"
+          @click="open = false; helpOpen = true"
+        >
+          <span class="flex items-center gap-2">
+            <svg class="h-4 w-4 text-brand-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z" />
+              <path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z" />
+            </svg>
+            <span>Hướng dẫn màn hình này</span>
+          </span>
+          <span v-if="currentHelpGuide" class="h-2 w-2 rounded-full bg-brand-400"></span>
+        </button>
+      </div>
 
       <div v-if="authUser" class="m-3 rounded-xl border border-white/10 bg-white/6 p-3">
         <div class="flex items-center gap-2.5">
@@ -313,22 +333,24 @@ function logout() {
 
           <button
             type="button"
-            class="relative inline-flex h-9 items-center gap-1.5 rounded-xl border px-2.5 text-xs font-bold transition sm:h-auto sm:px-3 sm:py-1.5"
+            class="relative inline-flex h-9 items-center gap-1.5 rounded-xl border px-3 text-xs font-extrabold transition active:scale-95 sm:h-auto sm:py-1.5"
             :class="helpOpen
               ? 'border-brand-600 bg-brand-600 text-white shadow-xs'
-              : 'border-line bg-white text-ink-2 hover:border-brand-200 hover:bg-brand-50 hover:text-brand-700'"
+              : (currentHelpGuide
+                ? 'border-brand-200 bg-brand-50 text-brand-700 shadow-xs hover:border-brand-400 hover:bg-brand-100'
+                : 'border-line bg-white text-ink-2 hover:border-brand-200 hover:bg-brand-50 hover:text-brand-700')"
             :title="currentHelpGuide ? `Hướng dẫn: ${currentHelpGuide.title}` : 'Mở hướng dẫn sử dụng cho trang này'"
             aria-label="Hướng dẫn sử dụng"
             @click="helpOpen = !helpOpen"
           >
-            <svg class="h-4 w-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+            <svg class="h-4 w-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
               <path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z" />
               <path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z" />
             </svg>
-            <span class="hidden sm:inline">Hướng dẫn</span>
+            <span>Hướng dẫn</span>
             <span
               v-if="currentHelpGuide && !helpOpen"
-              class="h-2 w-2 rounded-full bg-brand-500 ring-2 ring-brand-100"
+              class="h-2 w-2 shrink-0 rounded-full bg-brand-500 ring-2 ring-brand-200"
             ></span>
           </button>
 

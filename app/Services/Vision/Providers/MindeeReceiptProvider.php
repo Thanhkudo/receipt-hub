@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Services\Vision\Providers;
 
 use App\DTOs\ParsedReceiptData;
+use App\DTOs\VisionCredential;
 use App\Services\Vision\Contracts\ReceiptVisionProviderInterface;
 use App\Support\Decimal;
 use Illuminate\Http\Client\ConnectionException;
@@ -16,15 +17,19 @@ use RuntimeException;
  * Driver trích xuất hóa đơn sử dụng Mindee Receipt OCR API.
  *
  * - Tự động hỗ trợ cả 2 phiên bản API chính thức của Mindee:
- *   1. **Mindee V2 (`api-v2.mindee.net`)** khi có khai báo `VISION_MINDEE_MODEL_ID` (tạo từ app.mindee.com mới):
+ *   1. **Mindee V2 (`api-v2.mindee.net`)** khi có khai báo Model ID (tạo từ app.mindee.com mới):
  *      gửi `POST /v2/products/extraction/enqueue` kèm `raw_text=true`, polling `status_url`/`polling_url` và đọc `result_url`.
- *   2. **Mindee V1 (`api.mindee.net/v1/products/mindee/expense_receipts/v5/predict`)** khi để trống `VISION_MINDEE_MODEL_ID`:
+ *   2. **Mindee V1 (`api.mindee.net/v1/products/mindee/expense_receipts/v5/predict`)** khi để trống Model ID:
  *      gửi đồng bộ 1 request multipart kèm `full_text=true`.
  * - Tích hợp sẵn chuẩn hóa hóa đơn Đức/châu Âu (giá Brutto đã gồm VAT, `Pos / Bed / Bon`, `Steuernummer / USt-ID`,
  *   `Discount-Ticket`, `Bar / Rückgeld` và map ký hiệu thuế `A/B` -> `7% / 19%`).
  */
 final class MindeeReceiptProvider implements ReceiptVisionProviderInterface
 {
+    public function __construct(
+        private ?VisionCredential $credential = null,
+    ) {}
+
     /** Trả về tên định danh driver ('mindee'). */
     public function name(): string
     {
@@ -34,23 +39,23 @@ final class MindeeReceiptProvider implements ReceiptVisionProviderInterface
     /** Trả về tên model/phiên bản Mindee đang hoạt động (V2 theo model_id hoặc V1 `expense_receipts-v5`). */
     public function model(): string
     {
-        $modelId = trim((string) config('vision.mindee.model_id'));
+        $modelId = $this->resolvedModelId();
 
         return $modelId !== '' ? 'mindee-v2:'.$modelId : 'expense_receipts-v5';
     }
 
     /**
-     * Gửi ảnh hóa đơn tới Mindee (tự chọn V2 hoặc V1 theo `VISION_MINDEE_MODEL_ID`) và ánh xạ sang `ParsedReceiptData`.
+     * Gửi ảnh hóa đơn tới Mindee (tự chọn V2 hoặc V1 theo `model_id`) và ánh xạ sang `ParsedReceiptData`.
      */
     public function analyze(string $imageBytes, string $mimeType, string $prompt): ParsedReceiptData
     {
         // 1. Kiểm tra khóa API Mindee trước khi gửi yêu cầu
-        $apiKey = trim((string) config('vision.mindee.api_key'));
+        $apiKey = trim((string) ($this->credential?->apiKey ?? config('vision.mindee.api_key')));
         if ($apiKey === '') {
-            throw new RuntimeException('Hệ thống Mindee chưa được cấu hình. Vui lòng điền VISION_MINDEE_API_KEY trong .env.');
+            throw new RuntimeException('Hệ thống Mindee chưa được cấu hình đầy đủ API Key.');
         }
 
-        $modelId = trim((string) config('vision.mindee.model_id'));
+        $modelId = $this->resolvedModelId();
         $ext = match (strtolower($mimeType)) {
             'image/png' => 'png',
             'image/webp' => 'webp',
@@ -65,6 +70,16 @@ final class MindeeReceiptProvider implements ReceiptVisionProviderInterface
             : $this->analyzeV1($imageBytes, $filename, $apiKey, $timeout);
 
         return ParsedReceiptData::fromPayload($payload);
+    }
+
+    /** Xác định Model ID của Mindee V2 (trống = dùng V1 Expense Receipts v5). */
+    private function resolvedModelId(): string
+    {
+        if ($this->credential !== null) {
+            return trim((string) ($this->credential->model ?: $this->credential->extraString('model_id')));
+        }
+
+        return trim((string) config('vision.mindee.model_id'));
     }
 
     /**
@@ -865,9 +880,9 @@ final class MindeeReceiptProvider implements ReceiptVisionProviderInterface
         return match (true) {
             in_array($status, [500, 502, 503, 504], true) => 'Dịch vụ Mindee OCR đang quá tải tạm thời. Vui lòng thử quét lại sau ít giây.',
             in_array($status, [401, 403], true) => $isV2
-                ? 'Không thể xác thực với Mindee V2. Vui lòng kiểm tra lại VISION_MINDEE_API_KEY và VISION_MINDEE_MODEL_ID trong .env.'
-                : 'Không thể xác thực với Mindee. Nếu bạn tạo khóa trên nền tảng Mindee V2 mới (app.mindee.com), hãy điền thêm VISION_MINDEE_MODEL_ID vào .env.',
-            $status === 404 => 'Không tìm thấy model Mindee tương ứng. Vui lòng kiểm tra lại VISION_MINDEE_MODEL_ID trong .env.',
+                ? 'Không thể xác thực với Mindee V2. Vui lòng kiểm tra lại API Key và Model ID trong Quản lý API AI.'
+                : 'Không thể xác thực với Mindee. Nếu bạn tạo khóa trên nền tảng Mindee V2 mới (app.mindee.com), hãy điền thêm Model ID trong Quản lý API AI.',
+            $status === 404 => 'Không tìm thấy model Mindee tương ứng. Vui lòng kiểm tra lại Model ID trong Quản lý API AI.',
             $status === 400 || $status === 422 => 'Ảnh hoặc tham số gửi lên Mindee không hợp lệ. Vui lòng thử ảnh JPG, PNG hoặc WebP rõ nét hơn.',
             default => 'Không thể quét hóa đơn bằng Mindee lúc này (mã lỗi '.$status.'). Vui lòng thử lại sau.',
         };

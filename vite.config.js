@@ -14,7 +14,6 @@ export default defineConfig({
             output: {
                 manualChunks(id) {
                     if (!id.includes('node_modules')) return;
-                    if (id.includes('scanic')) return 'scanner-engine';
                     if (id.includes('/vue/') || id.includes('\\vue\\') || id.includes('@vue')) return 'vendor-vue';
                     return 'vendor';
                 },

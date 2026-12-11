@@ -259,7 +259,7 @@ final class HelpGuideTest extends TestCase
         $this->get($url)->assertRedirect('/login');
     }
 
-    public function test_help_guide_seeder_populates_all_14_pages_with_valid_illustrations(): void
+    public function test_help_guide_seeder_populates_all_15_pages_with_valid_illustrations(): void
     {
         $this->seed(HelpGuideSeeder::class);
 
@@ -278,6 +278,7 @@ final class HelpGuideTest extends TestCase
             '/users',
             '/help-guides',
             '/activity-logs',
+            '/ai-keys',
         ];
 
         $this->assertSame(count($expectedUrls), HelpGuide::query()->count());

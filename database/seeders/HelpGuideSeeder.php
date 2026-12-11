@@ -351,6 +351,29 @@ Màn hình **Nhật ký hoạt động** ghi lại tự động toàn bộ thao 
 > Lưu ý: Bản thân thao tác **Dọn nhật ký cũ** cũng sẽ được ghi lại thành một dòng sự kiện cảnh báo để luôn giữ dấu vết kiểm toán minh bạch.
 MD,
             ],
+            [
+                'url_pattern' => '/ai-keys',
+                'title' => 'Hướng dẫn Quản lý API & Key mô hình AI',
+                'summary' => 'Thêm, mã hóa, kiểm tra kết nối, chọn 1 API AI đang sử dụng tại một thời điểm và tùy chọn bật cơ chế dự phòng tự động.',
+                'sort_order' => 140,
+                'content' => <<<'MD'
+## 1. Mô tả chung
+Màn hình **Quản lý API & Key AI** cho phép quản trị hệ thống cấu hình và chuyển đổi giữa các nhà cung cấp AI/OCR (**Gemini**, **OpenAI**, **Veryfi**, **Mindee**, **Tabscanner**) trực tiếp trên web mà không cần chỉnh sửa tệp `.env`. Mọi khóa bí mật đều được **mã hóa AES-256** trước khi lưu vào cơ sở dữ liệu.
+
+![Sơ đồ chọn API đang sử dụng, kiểm tra kết nối và bật/tắt dự phòng tự động](/images/guides/ai-keys.svg)
+
+## 2. Hướng dẫn thao tác từng bước
+1. **Thêm API Key mới:** Bấm **＋ Thêm API Key**, chọn hãng AI (**Gemini / OpenAI / Veryfi / Mindee / Tabscanner**), đặt **Tên gợi nhớ**, chọn hoặc nhập **Model** rồi dán **API Key** và bấm lưu.
+2. **Kiểm tra key trước khi dùng:** Bấm nút **Kiểm tra** trên dòng cấu hình — hệ thống sẽ gửi yêu cầu xác thực nhẹ (không tốn lượt quét hóa đơn) và báo ngay trạng thái kết nối kèm độ trễ (`ms`) hoặc số lượt còn lại.
+3. **Chuyển đổi API đang sử dụng (1 chạm):** Bấm nút **Chọn dùng** trên cấu hình mong muốn — toàn bộ lượt quét hóa đơn mới sẽ lập tức chuyển sang API đó.
+4. **Tùy chọn chế độ dự phòng tự động:** Mặc định công tắc **Tự chuyển API dự phòng** đang **Tắt** (chỉ dùng duy nhất 1 API đã chọn để kiểm soát chi phí). Nếu bạn có nhiều key miễn phí muốn xoay vòng khi gặp lỗi quá giới hạn (`429/402/503`), bật công tắc này để hệ thống tự chuyển theo **Thứ tự ưu tiên**.
+
+## 3. Lưu ý để thao tác đúng luồng
+> Lưu ý về bảo mật khóa: Hệ thống **không bao giờ hiển thị lại nguyên văn API Key** sau khi lưu (chỉ hiện bản che như `AQ.Ab…3KAw`). Khi chỉnh sửa tên, model hoặc ghi chú mà muốn giữ nguyên khóa cũ, bạn chỉ cần **để trống ô API Key**.
+
+> Lưu ý: Toàn bộ API Key được đọc trực tiếp từ cơ sở dữ liệu — cần luôn có ít nhất **1 cấu hình được chọn làm "Đang sử dụng"** để người dùng có thể quét hóa đơn.
+MD,
+            ],
         ];
 
         foreach ($guides as $guide) {

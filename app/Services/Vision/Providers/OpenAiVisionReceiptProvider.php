@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Services\Vision\Providers;
 
 use App\DTOs\ParsedReceiptData;
+use App\DTOs\VisionCredential;
 use App\Services\Vision\Contracts\ReceiptVisionProviderInterface;
 use App\Services\Vision\Prompts\ReceiptExtractionPrompt;
 use Illuminate\Http\Client\ConnectionException;
@@ -17,6 +18,10 @@ use RuntimeException;
  */
 final class OpenAiVisionReceiptProvider implements ReceiptVisionProviderInterface
 {
+    public function __construct(
+        private ?VisionCredential $credential = null,
+    ) {}
+
     /**
      * Trả về tên định danh driver ('openai').
      */
@@ -26,11 +31,13 @@ final class OpenAiVisionReceiptProvider implements ReceiptVisionProviderInterfac
     }
 
     /**
-     * Trả về tên model OpenAI đang cấu hình trong config/vision.php.
+     * Trả về tên model OpenAI đang sử dụng (ưu tiên từ DB, dự phòng config/vision.php).
      */
     public function model(): string
     {
-        return (string) config('vision.openai.model');
+        $configured = trim((string) ($this->credential?->model ?? ''));
+
+        return $configured !== '' ? $configured : (string) config('vision.openai.model');
     }
 
     /**
@@ -39,7 +46,7 @@ final class OpenAiVisionReceiptProvider implements ReceiptVisionProviderInterfac
     public function analyze(string $imageBytes, string $mimeType, string $prompt): ParsedReceiptData
     {
         // 1. Kiểm tra khóa API OpenAI trước khi gửi yêu cầu
-        $key = (string) config('vision.openai.api_key');
+        $key = trim((string) ($this->credential?->apiKey ?? config('vision.openai.api_key')));
         if ($key === '') {
             throw new RuntimeException('Hệ thống AI chưa được cấu hình. Vui lòng liên hệ quản trị viên.');
         }

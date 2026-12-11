@@ -1,11 +1,11 @@
 <script setup>
 /**
  * Modal chụp ảnh hóa đơn trực tiếp bằng camera thiết bị (WebRTC getUserMedia),
- * hỗ trợ chuyển camera trước/sau và nén cạnh dài tối đa 2048px. Tạm tắt bước cắt 4 góc.
+ * hỗ trợ chuyển camera trước/sau và nén cạnh dài tối đa 2048px.
  */
 import { nextTick, onBeforeUnmount, onMounted, ref } from 'vue';
 
-const emit = defineEmits(['capture', 'enhance', 'close', 'fallback']);
+const emit = defineEmits(['capture', 'close', 'fallback']);
 
 const videoEl = ref(null);
 const loading = ref(true);
@@ -138,11 +138,11 @@ function buildCapturedFile() {
   return new File([capturedBlob.value], `bill-${stamp}.jpg`, { type: 'image/jpeg' });
 }
 
-/** Xác nhận ảnh chụp: gửi kèm sự kiện 'enhance' (mở cắt 4 góc) hoặc 'capture' (dùng ảnh thô). */
-function confirmPhoto(withEnhance = false) {
+/** Xác nhận ảnh chụp và trả tệp ảnh về màn hình Quét hóa đơn. */
+function confirmPhoto() {
   const file = buildCapturedFile();
   if (!file) return;
-  emit(withEnhance ? 'enhance' : 'capture', file);
+  emit('capture', file);
   close();
 }
 
@@ -244,7 +244,7 @@ onBeforeUnmount(() => {
             <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="1 4 1 10 7 10" /><path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10" /></svg>
             <span>Chụp lại</span>
           </button>
-          <button type="button" class="rounded-xl bg-gradient-to-r from-brand-500 to-brand-600 px-4 py-2.5 text-xs font-extrabold text-white shadow-md transition hover:brightness-110 sm:text-sm" @click="confirmPhoto(false)">
+          <button type="button" class="rounded-xl bg-gradient-to-r from-brand-500 to-brand-600 px-4 py-2.5 text-xs font-extrabold text-white shadow-md transition hover:brightness-110 sm:text-sm" @click="confirmPhoto">
             Dùng ảnh này
           </button>
         </div>

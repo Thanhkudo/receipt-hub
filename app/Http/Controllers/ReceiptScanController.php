@@ -20,6 +20,7 @@ use App\Models\Supplier;
 use App\Services\ActivityLogger;
 use App\Services\Receipts\PendingScanStore;
 use App\Services\Receipts\ReceiptMathAudit;
+use App\Services\Vision\AiCredentialResolver;
 use App\Services\Vision\VisionManager;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -73,12 +74,13 @@ final class ReceiptScanController extends Controller
      * Lưu ảnh hóa đơn vào kho private, gọi ScanReceiptAction phân tích AI và lưu kết quả tạm theo `scan_id` riêng;
      * tự dọn ảnh tạm và trả lỗi tiếng Việt rõ ràng nếu quét thất bại mà không ảnh hưởng các tab đang đối soát khác.
      */
-    public function scan(ReceiptUploadRequest $request, ScanReceiptAction $action): RedirectResponse
+    public function scan(ReceiptUploadRequest $request, ScanReceiptAction $action, AiCredentialResolver $credentialResolver): RedirectResponse
     {
         // 1. Kiểm tra quyền truy cập chi nhánh và lưu ảnh gốc vào vùng lưu trữ riêng tư (local private)
         $data = $request->validated();
         $restaurant = Restaurant::query()->findOrFail((int) $data['restaurant_id']);
         abort_unless($request->user()?->canAccessRestaurant($restaurant), 403);
+        $activeProvider = $credentialResolver->resolveDbCandidates()[0]->provider ?? null;
 
         $path = $request->file('image')->store('receipts', 'local');
         if (! is_string($path)) {
@@ -98,11 +100,11 @@ final class ReceiptScanController extends Controller
                 action: 'scan_failed',
                 description: "Quét hóa đơn thất bại tại {$restaurant->name}",
                 subject: $restaurant,
-                properties: [
+                properties: array_filter([
                     'type' => $data['type'],
-                    'driver' => config('vision.driver'),
+                    'provider' => $activeProvider,
                     'error' => $exception->getMessage(),
-                ],
+                ], static fn (mixed $v): bool => $v !== null && $v !== ''),
                 level: 'warning',
                 companyId: $restaurant->company_id,
                 subjectLabel: $restaurant->name,
@@ -117,11 +119,11 @@ final class ReceiptScanController extends Controller
                 action: 'scan_failed',
                 description: "Quét hóa đơn lỗi bóc tách dữ liệu tại {$restaurant->name}",
                 subject: $restaurant,
-                properties: [
+                properties: array_filter([
                     'type' => $data['type'],
-                    'driver' => config('vision.driver'),
+                    'provider' => $activeProvider,
                     'error' => $exception->getMessage(),
-                ],
+                ], static fn (mixed $v): bool => $v !== null && $v !== ''),
                 level: 'warning',
                 companyId: $restaurant->company_id,
                 subjectLabel: $restaurant->name,
@@ -140,11 +142,11 @@ final class ReceiptScanController extends Controller
                 action: 'scan_failed',
                 description: "Lỗi hệ thống khi quét hóa đơn tại {$restaurant->name}",
                 subject: $restaurant,
-                properties: [
+                properties: array_filter([
                     'type' => $data['type'],
-                    'driver' => config('vision.driver'),
+                    'provider' => $activeProvider,
                     'error' => $exception->getMessage(),
-                ],
+                ], static fn (mixed $v): bool => $v !== null && $v !== ''),
                 level: 'error',
                 companyId: $restaurant->company_id,
                 subjectLabel: $restaurant->name,
@@ -170,7 +172,7 @@ final class ReceiptScanController extends Controller
             properties: array_filter([
                 'scan_id' => $record['scan_id'],
                 'type' => $data['type'],
-                'provider' => $scan['ai_provider'] ?? config('vision.driver'),
+                'provider' => $scan['ai_provider'] ?? $activeProvider,
                 'model' => $scan['ai_model'] ?? null,
                 'items_count' => $receiptDto instanceof ParsedReceiptData ? count($receiptDto->items) : null,
                 'total_amount' => $receiptDto instanceof ParsedReceiptData ? $receiptDto->totalAmount : null,
@@ -201,11 +203,7 @@ final class ReceiptScanController extends Controller
 
             return redirect()->route('receipts.scan');
         }
-        if (isset($pending['user_id']) && (int) $pending['user_id'] !== $request->user()?->id) {
-            abort(403);
-        }
-        $restaurant = Restaurant::query()->with('company:id,name')->findOrFail($pending['restaurant_id']);
-        abort_unless($request->user()?->canAccessRestaurant($restaurant), 403);
+        $restaurant = $this->authorizePendingRestaurant($request, $pending, withCompany: true);
 
         // 2. Làm mới kết quả kiểm toán tiền, đối chiếu NCC (chỉ bill Mua) và ẩn thông tin provider/model nội bộ
         $scan = $pending['scan'];
@@ -250,11 +248,7 @@ final class ReceiptScanController extends Controller
         $pending = $this->pendingStore->find($request, $requestedId);
         abort_unless(is_array($pending), 404);
 
-        if (isset($pending['user_id']) && (int) $pending['user_id'] !== $request->user()?->id) {
-            abort(403);
-        }
-        $restaurant = Restaurant::query()->find($pending['restaurant_id'] ?? 0);
-        abort_unless($restaurant !== null && $request->user()?->canAccessRestaurant($restaurant), 403);
+        $this->authorizePendingRestaurant($request, $pending);
         $path = $pending['image_path'] ?? null;
         abort_unless(is_string($path) && Storage::disk('local')->exists($path), 404);
 
@@ -280,11 +274,7 @@ final class ReceiptScanController extends Controller
 
                 return redirect()->route('receipts.scan')->withErrors(['image' => 'Phiên đối soát đã hết hạn hoặc đã được xử lý trước đó. Vui lòng quét lại hóa đơn.']);
             }
-            if (isset($pending['user_id']) && (int) $pending['user_id'] !== $request->user()?->id) {
-                abort(403);
-            }
-            $restaurant = Restaurant::query()->findOrFail($pending['restaurant_id']);
-            abort_unless($request->user()?->canAccessRestaurant($restaurant), 403);
+            $this->authorizePendingRestaurant($request, $pending);
 
             // 3. Ghép chỉnh sửa người dùng vào DTO, lưu chính thức vào DB rồi dọn đúng phiên scan_id vừa lưu
             $scan = $pending['scan'];
@@ -318,13 +308,7 @@ final class ReceiptScanController extends Controller
 
             return redirect()->route('receipts.scan');
         }
-        if (isset($pending['user_id']) && (int) $pending['user_id'] !== $request->user()?->id) {
-            abort(403);
-        }
-        $restaurant = Restaurant::query()->find($pending['restaurant_id'] ?? 0);
-        if ($restaurant !== null) {
-            abort_unless($request->user()?->canAccessRestaurant($restaurant), 403);
-        }
+        $restaurant = $this->authorizePendingRestaurant($request, $pending, allowMissing: true);
 
         $this->pendingStore->forget($request, $scanId, true);
 
@@ -344,5 +328,34 @@ final class ReceiptScanController extends Controller
         );
 
         return redirect()->route('receipts.scan');
+    }
+
+    /**
+     * Xác thực chủ sở hữu phiên quét tạm và quyền truy cập chi nhánh tương ứng.
+     *
+     * @param  array<string, mixed>  $pending
+     */
+    private function authorizePendingRestaurant(Request $request, array $pending, bool $withCompany = false, bool $allowMissing = false): ?Restaurant
+    {
+        if (isset($pending['user_id']) && (int) $pending['user_id'] !== $request->user()?->id) {
+            abort(403);
+        }
+
+        $query = Restaurant::query();
+        if ($withCompany) {
+            $query->with('company:id,name');
+        }
+        $restaurant = $query->find($pending['restaurant_id'] ?? 0);
+
+        if ($restaurant === null) {
+            if ($allowMissing) {
+                return null;
+            }
+            abort($withCompany ? 404 : 403);
+        }
+
+        abort_unless($request->user()?->canAccessRestaurant($restaurant), 403);
+
+        return $restaurant;
     }
 }

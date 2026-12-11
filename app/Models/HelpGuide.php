@@ -38,6 +38,7 @@ class HelpGuide extends Model
         '/users' => 'Quản lý người dùng',
         '/help-guides' => 'Cấu hình hướng dẫn sử dụng',
         '/activity-logs' => 'Nhật ký hoạt động hệ thống',
+        '/ai-keys' => 'Quản lý API & Key mô hình AI',
     ];
 
     protected $fillable = [

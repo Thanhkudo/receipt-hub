@@ -218,7 +218,6 @@ function openInvoice(id) {
             <div class="flex flex-wrap items-center gap-1.5">
               <span class="truncate text-sm font-extrabold text-brand-700">{{ invoice.receipt_code || `#${invoice.id}` }}</span>
               <span :class="invoice.type === 'buy' ? 'badge-amber' : 'badge-green'" class="badge">{{ invoice.type === 'buy' ? 'Mua' : 'Bán' }}</span>
-              <span v-if="invoice.status === 'draft'" class="badge badge-slate">Nháp</span>
             </div>
             <div class="mt-1 truncate text-xs font-semibold text-ink">{{ invoice.supplier_name || 'Chưa rõ nhà cung cấp' }}</div>
             <div class="mt-0.5 flex flex-wrap items-center gap-x-2 text-[11px] muted">
@@ -253,20 +252,14 @@ function openInvoice(id) {
                 <Link :href="`/invoices/${invoice.id}`" class="font-bold text-brand-600 hover:underline" @click.stop>
                   {{ invoice.receipt_code || `#${invoice.id}` }}
                 </Link>
-                <div v-if="invoice.bon_number || invoice.pos_number" class="mt-0.5 font-mono text-[11px] muted">
-                  {{ [invoice.pos_number ? `Pos ${invoice.pos_number}` : '', invoice.bon_number ? `Bon ${invoice.bon_number}` : ''].filter(Boolean).join(' · ') }}
-                </div>
               </td>
               <td class="font-medium text-ink">{{ invoice.supplier_name || '—' }}</td>
               <td>{{ invoice.restaurant?.name || '—' }}</td>
               <td class="whitespace-nowrap muted">{{ date(invoice.issued_at) }}</td>
               <td>
-                <div class="flex flex-wrap items-center gap-1.5">
-                  <span :class="invoice.type === 'buy' ? 'badge-amber' : 'badge-green'" class="badge">
-                    {{ invoice.type === 'buy' ? 'Mua vào' : 'Bán ra' }}
-                  </span>
-                  <span v-if="invoice.status === 'draft'" class="badge badge-slate">Nháp</span>
-                </div>
+                <span :class="invoice.type === 'buy' ? 'badge-amber' : 'badge-green'" class="badge">
+                  {{ invoice.type === 'buy' ? 'Mua vào' : 'Bán ra' }}
+                </span>
               </td>
               <td class="text-right tabular-nums">
                 <div class="text-xs muted">{{ money(invoice.total_amount, invoice.currency || 'EUR') }}</div>

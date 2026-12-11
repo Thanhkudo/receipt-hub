@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Services\Vision\Providers;
 
 use App\DTOs\ParsedReceiptData;
+use App\DTOs\VisionCredential;
 use App\Services\Vision\Contracts\ReceiptVisionProviderInterface;
 use App\Support\Decimal;
 use Illuminate\Http\Client\ConnectionException;
@@ -23,6 +24,10 @@ use RuntimeException;
  */
 final class TabscannerReceiptProvider implements ReceiptVisionProviderInterface
 {
+    public function __construct(
+        private ?VisionCredential $credential = null,
+    ) {}
+
     /** Trả về tên định danh driver ('tabscanner'). */
     public function name(): string
     {
@@ -32,7 +37,9 @@ final class TabscannerReceiptProvider implements ReceiptVisionProviderInterface
     /** Trả về tên định danh phiên bản API Tabscanner để lưu vết kiểm toán. */
     public function model(): string
     {
-        return (string) config('vision.tabscanner.model', 'tabscanner-v2');
+        $configured = trim((string) ($this->credential?->model ?? ''));
+
+        return $configured !== '' ? $configured : (string) config('vision.tabscanner.model', 'tabscanner-v2');
     }
 
     /**
@@ -41,14 +48,18 @@ final class TabscannerReceiptProvider implements ReceiptVisionProviderInterface
     public function analyze(string $imageBytes, string $mimeType, string $prompt): ParsedReceiptData
     {
         // 1. Kiểm tra khóa API Tabscanner trước khi gửi yêu cầu
-        $apiKey = trim((string) config('vision.tabscanner.api_key'));
+        $apiKey = trim((string) ($this->credential?->apiKey ?? config('vision.tabscanner.api_key')));
         if ($apiKey === '') {
-            throw new RuntimeException('Hệ thống Tabscanner chưa được cấu hình. Vui lòng điền VISION_TABSCANNER_API_KEY trong .env.');
+            throw new RuntimeException('Hệ thống Tabscanner chưa được cấu hình đầy đủ API Key.');
         }
 
-        $processUrl = (string) config('vision.tabscanner.process_url', 'https://api.tabscanner.com/api/2/process');
-        $resultBaseUrl = rtrim((string) config('vision.tabscanner.result_url', 'https://api.tabscanner.com/api/result'), '/');
-        $region = trim((string) config('vision.tabscanner.region', ''));
+        $defaultProcessUrl = (string) config('vision.tabscanner.process_url', 'https://api.tabscanner.com/api/2/process');
+        $defaultResultUrl = (string) config('vision.tabscanner.result_url', 'https://api.tabscanner.com/api/result');
+        $processUrl = $this->credential !== null ? $this->credential->extraString('process_url', $defaultProcessUrl) : $defaultProcessUrl;
+        $resultBaseUrl = rtrim($this->credential !== null ? $this->credential->extraString('result_url', $defaultResultUrl) : $defaultResultUrl, '/');
+        $region = $this->credential !== null
+            ? $this->credential->extraString('region', (string) config('vision.tabscanner.region', ''))
+            : trim((string) config('vision.tabscanner.region', ''));
         $timeout = max(15, (int) config('vision.timeout', 60));
 
         $ext = match (strtolower($mimeType)) {
@@ -789,7 +800,7 @@ final class TabscannerReceiptProvider implements ReceiptVisionProviderInterface
 
         return match (true) {
             in_array($code, [500, 502, 503, 504], true) => 'Dịch vụ Tabscanner OCR đang quá tải tạm thời. Vui lòng thử quét lại sau ít giây.',
-            in_array($code, [401, 403], true) => 'Không thể xác thực với Tabscanner. Vui lòng kiểm tra lại VISION_TABSCANNER_API_KEY trong .env.',
+            in_array($code, [401, 403], true) => 'Không thể xác thực với Tabscanner. Vui lòng kiểm tra lại API Key trong Quản lý API AI.',
             $code === 400 => 'Ảnh gửi lên Tabscanner không hợp lệ hoặc không đọc được. Vui lòng chụp lại ảnh JPG/PNG rõ nét hơn.',
             default => 'Không thể quét hóa đơn bằng Tabscanner lúc này (mã lỗi '.$code.'). Vui lòng thử lại sau.',
         };

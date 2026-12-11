@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Services\Vision\Providers;
 
 use App\DTOs\ParsedReceiptData;
+use App\DTOs\VisionCredential;
 use App\Services\Vision\Contracts\ReceiptVisionProviderInterface;
 use App\Support\Decimal;
 use Illuminate\Http\Client\ConnectionException;
@@ -22,6 +23,10 @@ use RuntimeException;
  */
 final class VeryfiReceiptProvider implements ReceiptVisionProviderInterface
 {
+    public function __construct(
+        private ?VisionCredential $credential = null,
+    ) {}
+
     /** Trả về tên định danh driver ('veryfi'). */
     public function name(): string
     {
@@ -31,7 +36,9 @@ final class VeryfiReceiptProvider implements ReceiptVisionProviderInterface
     /** Trả về tên phiên bản API / mô hình Veryfi đang dùng để lưu vết kiểm toán. */
     public function model(): string
     {
-        return (string) config('vision.veryfi.model', 'veryfi-ocr-v8');
+        $configured = trim((string) ($this->credential?->model ?? ''));
+
+        return $configured !== '' ? $configured : (string) config('vision.veryfi.model', 'veryfi-ocr-v8');
     }
 
     /**
@@ -40,13 +47,21 @@ final class VeryfiReceiptProvider implements ReceiptVisionProviderInterface
     public function analyze(string $imageBytes, string $mimeType, string $prompt): ParsedReceiptData
     {
         // 1. Kiểm tra đủ 3 thông tin xác thực Veryfi (CLIENT-ID, Username, API Key)
-        $clientId = trim((string) config('vision.veryfi.client_id'));
-        $username = trim((string) config('vision.veryfi.username'));
-        $apiKey = trim((string) config('vision.veryfi.api_key'));
-        $endpoint = rtrim((string) config('vision.veryfi.endpoint', 'https://api.veryfi.com/api/v8/partner/documents'), '/').'/';
+        $clientId = $this->credential !== null
+            ? $this->credential->extraString('client_id')
+            : trim((string) config('vision.veryfi.client_id'));
+        $username = $this->credential !== null
+            ? $this->credential->extraString('username')
+            : trim((string) config('vision.veryfi.username'));
+        $apiKey = trim((string) ($this->credential?->apiKey ?? config('vision.veryfi.api_key')));
+        $defaultEndpoint = (string) config('vision.veryfi.endpoint', 'https://api.veryfi.com/api/v8/partner/documents');
+        $endpoint = rtrim($this->credential !== null ? $this->credential->extraString('endpoint', $defaultEndpoint) : $defaultEndpoint, '/').'/';
+        $autoDelete = $this->credential !== null
+            ? $this->credential->extraBool('auto_delete', (bool) config('vision.veryfi.auto_delete', true))
+            : (bool) config('vision.veryfi.auto_delete', true);
 
         if ($clientId === '' || $username === '' || $apiKey === '') {
-            throw new RuntimeException('Hệ thống Veryfi chưa được cấu hình đầy đủ (cần VISION_VERYFI_CLIENT_ID, VISION_VERYFI_USERNAME và VISION_VERYFI_API_KEY trong .env).');
+            throw new RuntimeException('Hệ thống Veryfi chưa được cấu hình đầy đủ (cần Client ID, Username và API Key).');
         }
 
         // 2. Gửi ảnh hóa đơn (base64) đồng bộ lên Veryfi API v8 kèm cơ chế retry khi lỗi mạng hoặc 429/503
@@ -59,7 +74,7 @@ final class VeryfiReceiptProvider implements ReceiptVisionProviderInterface
         $body = [
             'file_name' => 'receipt.'.$ext,
             'file_data' => base64_encode($imageBytes),
-            'auto_delete' => (bool) config('vision.veryfi.auto_delete', true),
+            'auto_delete' => $autoDelete,
         ];
 
         try {
@@ -627,7 +642,7 @@ final class VeryfiReceiptProvider implements ReceiptVisionProviderInterface
 
         return match (true) {
             in_array($status, [500, 502, 503, 504], true) => 'Dịch vụ Veryfi OCR đang quá tải tạm thời. Vui lòng thử quét lại sau ít giây.',
-            in_array($status, [401, 403], true) => 'Không thể xác thực với Veryfi. Vui lòng kiểm tra lại VISION_VERYFI_CLIENT_ID, VISION_VERYFI_USERNAME và VISION_VERYFI_API_KEY trong .env.',
+            in_array($status, [401, 403], true) => 'Không thể xác thực với Veryfi. Vui lòng kiểm tra lại Client ID, Username và API Key trong Quản lý API AI.',
             $status === 400 => 'Ảnh hoặc yêu cầu gửi lên Veryfi không hợp lệ. Vui lòng thử lại với ảnh JPG, PNG hoặc WebP rõ nét hơn.',
             default => 'Không thể quét hóa đơn bằng Veryfi lúc này (mã lỗi '.$status.'). Vui lòng thử lại sau.',
         };

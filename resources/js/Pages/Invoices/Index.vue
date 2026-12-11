@@ -13,7 +13,6 @@ const props = defineProps({
   filters: Object,
   companies: Array,
   restaurants: Array,
-  suppliers: { type: Array, default: () => [] },
 });
 
 const page = usePage();

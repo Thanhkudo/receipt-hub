@@ -1,15 +1,13 @@
 <script setup>
 /**
  * Trang Quét hóa đơn mới: hỗ trợ chụp trực tiếp bằng camera, tải file / kéo thả / dán Ctrl+V,
- * tự gắn công ty của user và gửi ảnh lên AI phân tích. Tạm tắt căn 4 góc & làm phẳng bằng Scanic.
+ * tự gắn công ty và chi nhánh mặc định của người dùng rồi gửi ảnh lên AI phân tích.
  */
 import { computed, defineAsyncComponent, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import { Head, Link, useForm, usePage } from '@inertiajs/vue3';
 import AppLayout from '../../Layouts/AppLayout.vue';
 
 const CameraCaptureModal = defineAsyncComponent(() => import('../../Components/CameraCaptureModal.vue'));
-// Tạm tắt căn 4 góc & làm phẳng; giữ mã để bật lại khi cần.
-// const ReceiptEnhancerModal = defineAsyncComponent(() => import('../../Components/ReceiptEnhancerModal.vue'));
 
 // === 1. Quyền công ty & cấu hình khởi tạo từ localStorage ===
 const props = defineProps({
@@ -69,7 +67,6 @@ function loadInitialPrefs() {
     restaurant_id: restaurantId,
     type: saved.type === 'sell' ? 'sell' : 'buy',
     language: ['de', 'vi', ''].includes(saved.language) ? saved.language : 'de',
-    autoEnhance: saved.autoEnhance !== false,
   };
 }
 
@@ -89,10 +86,6 @@ const preview = ref('');
 const imageMeta = ref({ size: '', dims: '' });
 const isDragging = ref(false);
 const showCamera = ref(false);
-const showEnhancer = ref(false);
-const autoEnhance = ref(initial.autoEnhance);
-const originalImage = ref(null);
-const enhancedMeta = ref(null);
 const clientError = ref('');
 
 const maxFileMb = computed(() => Number(props.vision?.maxFileMb || 15));
@@ -110,17 +103,17 @@ const errorMessages = computed(() => {
 });
 
 watch(
-  () => [form.company_id, form.restaurant_id, form.type, form.language, autoEnhance.value],
-  ([company_id, restaurant_id, type, language, autoEnhanceVal]) => {
+  () => [form.company_id, form.restaurant_id, form.type, form.language],
+  ([company_id, restaurant_id, type, language]) => {
     try {
-      localStorage.setItem(storageKey.value, JSON.stringify({ company_id, restaurant_id, type, language, autoEnhance: autoEnhanceVal }));
+      localStorage.setItem(storageKey.value, JSON.stringify({ company_id, restaurant_id, type, language }));
     } catch {
       // Ignore storage quota errors
     }
   },
 );
 
-// === 3. Xử lý chọn ảnh, xem trước, kéo thả, dán Ctrl+V, camera & cắt 4 góc ===
+// === 3. Xử lý chọn ảnh, xem trước, kéo thả, dán Ctrl+V và chụp camera ===
 
 /** Tự chọn chi nhánh nếu công ty mới chọn chỉ có đúng 1 chi nhánh. */
 function onCompanyChange() {
@@ -141,14 +134,10 @@ function clearErrors() {
   form.clearErrors();
 }
 
-/** Cập nhật tệp ảnh đang hiển thị xem trước, đọc kích thước ảnh và tùy chọn lưu bản gốc để chỉnh sửa lại. */
-function setActiveImage(file, { asOriginal = false, enhanced = null } = {}) {
-  // 1. Gắn tệp ảnh vào form và lưu lại bản gốc nếu đây là ảnh mới tải/chụp
+/** Cập nhật tệp ảnh đang hiển thị xem trước và đọc kích thước thực của ảnh. */
+function setActiveImage(file) {
+  // 1. Gắn tệp ảnh vào form
   form.image = file;
-  if (asOriginal) {
-    originalImage.value = file;
-  }
-  enhancedMeta.value = enhanced;
 
   // 2. Giải phóng URL xem trước cũ và tạo ObjectURL mới cho khung hiển thị
   if (preview.value) URL.revokeObjectURL(preview.value);
@@ -172,8 +161,8 @@ function setActiveImage(file, { asOriginal = false, enhanced = null } = {}) {
   probe.src = url;
 }
 
-/** Kiểm tra định dạng/dung lượng tệp ảnh tải lên, hiển thị xem trước và tự mở modal cắt 4 góc nếu đang bật. */
-function pick(file, options = {}) {
+/** Kiểm tra định dạng/dung lượng tệp ảnh tải lên và hiển thị xem trước. */
+function pick(file) {
   if (!file) return;
 
   // 1. Reset giá trị input file và xóa các thông báo lỗi trước đó
@@ -200,41 +189,13 @@ function pick(file, options = {}) {
     return;
   }
 
-  // 4. Hiển thị và dùng trực tiếp ảnh gốc; tạm bỏ bước căn góc/làm phẳng.
-  setActiveImage(file, { asOriginal: true, enhanced: null });
-
-  // const shouldOpenEnhancer = options.openEnhancer ?? autoEnhance.value;
-  // if (shouldOpenEnhancer) {
-  //   showEnhancer.value = true;
-  // }
-}
-
-/** Mở modal căn 4 góc & làm phẳng từ bản ảnh gốc. */
-function openEnhancer() {
-  if (!originalImage.value && !form.image) return;
-  showEnhancer.value = true;
-}
-
-/** Nhận ảnh đã làm phẳng từ modal và thay làm ảnh chuẩn bị quét. */
-function onEnhancedApply({ file }) {
-  showEnhancer.value = false;
-  clearErrors();
-  setActiveImage(file, { asOriginal: false, enhanced: { label: 'Đã làm phẳng' } });
-}
-
-/** Khôi phục lại ảnh gốc chưa qua cắt/làm phẳng. */
-function restoreOriginal() {
-  if (!originalImage.value) return;
-  clearErrors();
-  setActiveImage(originalImage.value, { asOriginal: false, enhanced: null });
+  // 4. Gắn ảnh gốc trực tiếp vào form và dựng xem trước
+  setActiveImage(file);
 }
 
 /** Xóa ảnh đang chọn và giải phóng URL xem trước tạm. */
 function clearImage() {
   form.image = null;
-  originalImage.value = null;
-  enhancedMeta.value = null;
-  showEnhancer.value = false;
   imageMeta.value = { size: '', dims: '' };
   if (preview.value) {
     URL.revokeObjectURL(preview.value);
@@ -262,7 +223,7 @@ function onDrop(event) {
 
 /** Hỗ trợ dán nhanh ảnh hóa đơn từ clipboard bằng tổ hợp Ctrl+V. */
 function onPaste(event) {
-  if (showCamera.value || showEnhancer.value || form.processing) return;
+  if (showCamera.value || form.processing) return;
   const items = event.clipboardData?.items;
   if (!items) return;
   for (const item of items) {
@@ -453,9 +414,6 @@ onBeforeUnmount(() => {
               <div class="flex min-w-0 flex-wrap items-center gap-2">
                 <span class="flex h-2 w-2 shrink-0 rounded-full bg-brand-400"></span>
                 <span class="max-w-[180px] truncate font-semibold text-white">{{ form.image?.name }}</span>
-                <span v-if="enhancedMeta" class="shrink-0 rounded-md bg-brand-800 px-2 py-0.5 text-[11px] font-bold text-brand-400">
-                  ✓ {{ enhancedMeta.label }}
-                </span>
                 <span v-if="imageMeta.size" class="shrink-0 rounded-md bg-white/10 px-2 py-0.5 font-mono text-[11px]">{{ imageMeta.size }}</span>
                 <span v-if="imageMeta.dims" class="hidden shrink-0 rounded-md bg-white/10 px-2 py-0.5 font-mono text-[11px] sm:inline">{{ imageMeta.dims }}</span>
               </div>
@@ -712,17 +670,9 @@ onBeforeUnmount(() => {
 
     <CameraCaptureModal
       v-if="showCamera"
-      @capture="(f) => pick(f, { openEnhancer: false })"
+      @capture="(f) => pick(f)"
       @close="showCamera = false"
       @fallback="cameraInput?.click()"
     />
-    <!-- Tạm tắt modal căn 4 góc/làm phẳng.
-    <ReceiptEnhancerModal
-      v-if="showEnhancer && (originalImage || form.image)"
-      :file="originalImage || form.image"
-      @apply="onEnhancedApply"
-      @close="showEnhancer = false"
-    />
-    -->
   </AppLayout>
 </template>

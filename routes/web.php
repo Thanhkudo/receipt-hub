@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use App\Http\Controllers\ActivityLogController;
+use App\Http\Controllers\AiCredentialController;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\CompanyController;
 use App\Http\Controllers\DashboardController;
@@ -101,7 +102,16 @@ Route::middleware(['auth', EnsureUserIsActive::class])->group(function (): void 
     Route::patch('/help-guides/{helpGuide}/toggle', [HelpGuideController::class, 'toggle'])->name('help-guides.toggle');
     Route::delete('/help-guides/{helpGuide}', [HelpGuideController::class, 'destroy'])->name('help-guides.destroy');
 
-    // Theo dõi nhật ký hoạt động hệ thống (chỉ tài khoản quản trị toàn hệ thống)
+    // Theo dõi nhật ký hoạt động hệ thống & quản lý API AI (chỉ tài khoản quản trị toàn hệ thống)
     Route::get('/activity-logs', [ActivityLogController::class, 'index'])->name('activity-logs.index');
     Route::delete('/activity-logs/prune', [ActivityLogController::class, 'prune'])->name('activity-logs.prune');
+
+    Route::get('/ai-keys', [AiCredentialController::class, 'index'])->name('ai-keys.index');
+    Route::post('/ai-keys', [AiCredentialController::class, 'store'])->name('ai-keys.store');
+    Route::patch('/ai-keys/settings', [AiCredentialController::class, 'updateSettings'])->name('ai-keys.settings');
+    Route::patch('/ai-keys/{aiCredential}', [AiCredentialController::class, 'update'])->name('ai-keys.update');
+    Route::patch('/ai-keys/{aiCredential}/activate', [AiCredentialController::class, 'activate'])->name('ai-keys.activate');
+    Route::patch('/ai-keys/{aiCredential}/toggle', [AiCredentialController::class, 'toggle'])->name('ai-keys.toggle');
+    Route::post('/ai-keys/{aiCredential}/test', [AiCredentialController::class, 'test'])->name('ai-keys.test');
+    Route::delete('/ai-keys/{aiCredential}', [AiCredentialController::class, 'destroy'])->name('ai-keys.destroy');
 });

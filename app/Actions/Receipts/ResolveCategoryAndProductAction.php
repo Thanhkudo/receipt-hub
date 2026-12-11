@@ -11,6 +11,7 @@ use App\Enums\InvoiceType;
 use App\Models\Product;
 use App\Models\ProductAlias;
 use App\Models\ProductCategory;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\QueryException;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Facades\DB;
@@ -22,6 +23,10 @@ use Illuminate\Support\Str;
  */
 final class ResolveCategoryAndProductAction
 {
+    /** Bộ nhớ đệm tạm danh sách alias trong phạm vi một request/hóa đơn để tránh truy vấn lặp khi đối chiếu mờ nhiều dòng hàng. */
+    /** @var Collection<int, ProductAlias>|null */
+    private ?Collection $aliasPool = null;
+
     /**
      * Tìm sản phẩm & nhóm hàng phù hợp theo thứ tự ưu tiên:
      * 1. Sản phẩm người dùng chọn tay -> 2. Khớp alias (chính xác / mờ) -> 3. Khớp slug/tên sản phẩm -> 4. Gợi ý hoặc tự tạo mới.
@@ -131,6 +136,7 @@ final class ResolveCategoryAndProductAction
         if ($existing !== null) {
             if ($force) {
                 $existing->update($values);
+                $this->aliasPool = null;
             }
 
             return;
@@ -147,6 +153,7 @@ final class ResolveCategoryAndProductAction
                 return $concurrent;
             },
         );
+        $this->aliasPool = null;
     }
 
     /**
@@ -232,8 +239,9 @@ final class ResolveCategoryAndProductAction
             return null;
         }
 
-        // 1. Tìm chính xác theo normalized_key (ưu tiên đúng NCC -> alias dùng chung -> NCC khác)
+        // 1. Tìm chính xác theo normalized_key (ưu tiên đúng NCC -> alias dùng chung -> NCC khác, eager-load product.category)
         $exact = ProductAlias::query()
+            ->with('product.category')
             ->where('normalized_key', $key)
             ->orderByRaw('CASE WHEN supplier_key = ? THEN 0 WHEN supplier_key = ? THEN 1 ELSE 2 END', [$supplierKey, ''])
             ->first();
@@ -241,20 +249,19 @@ final class ResolveCategoryAndProductAction
             return $exact;
         }
 
-        // 2. Tìm mờ dự phòng cho lỗi OCR lệch 1-2 ký tự (VD: "schlaufentraga." vs "schlaufentrageta.")
+        // 2. Tìm mờ dự phòng cho lỗi OCR lệch 1-2 ký tự (tái sử dụng bộ nhớ đệm alias trong cùng phiên hóa đơn để tránh N+1)
         $len = strlen($key);
         if ($len < 6 || $len > 255) {
             return null;
         }
         $maxDistance = $len >= 8 ? 2 : 1;
-        $candidates = ProductAlias::query()
-            ->orderByRaw('CASE WHEN supplier_key = ? THEN 0 WHEN supplier_key = ? THEN 1 ELSE 2 END', [$supplierKey, ''])
-            ->get();
+        $candidates = $this->aliasPool ??= ProductAlias::query()->with('product.category')->get();
 
-        // 3. Chấm điểm từng ứng viên theo khoảng cách Levenshtein và tỷ lệ tương đồng (>= 85%)
+        // 3. Chấm điểm từng ứng viên theo khoảng cách Levenshtein, tỷ lệ tương đồng (>= 85%) và độ ưu tiên nhà cung cấp
         $best = null;
         $bestScore = 0.0;
         $bestDistance = $maxDistance + 1;
+        $bestSupplierRank = 3;
         foreach ($candidates as $candidate) {
             $candKey = (string) $candidate->normalized_key;
             $candLen = strlen($candKey);
@@ -269,10 +276,15 @@ final class ResolveCategoryAndProductAction
             if ($percent < 85.0) {
                 continue;
             }
-            if ($distance < $bestDistance || ($distance === $bestDistance && $percent > $bestScore)) {
+            $supplierRank = $candidate->supplier_key === $supplierKey ? 0 : ($candidate->supplier_key === '' ? 1 : 2);
+            $isBetter = $distance < $bestDistance
+                || ($distance === $bestDistance && $percent > $bestScore)
+                || ($distance === $bestDistance && $percent === $bestScore && $supplierRank < $bestSupplierRank);
+            if ($isBetter) {
                 $best = $candidate;
                 $bestDistance = $distance;
                 $bestScore = $percent;
+                $bestSupplierRank = $supplierRank;
             }
         }
 
