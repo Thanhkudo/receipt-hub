@@ -259,11 +259,13 @@ final class HelpGuideTest extends TestCase
         $this->get($url)->assertRedirect('/login');
     }
 
-    public function test_help_guide_seeder_populates_all_15_pages_with_valid_illustrations(): void
+    public function test_help_guide_seeder_populates_all_17_pages_with_valid_illustrations(): void
     {
         $this->seed(HelpGuideSeeder::class);
 
         $expectedUrls = [
+            '/login',
+            '/register',
             '/',
             '/reports',
             '/receipts/scan',
@@ -295,5 +297,63 @@ final class HelpGuideTest extends TestCase
             preg_match('/!\[[^\]]+\]\((\/images\/guides\/[a-z0-9-]+\.svg)\)/', $guide->content, $m);
             $this->assertFileExists(public_path(ltrim($m[1], '/')));
         }
+
+        // Khách chưa đăng nhập xem được đúng hướng dẫn của trang /login và /register
+        $this->get('/login')
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('Auth/Login')
+                ->where('currentHelpGuide.url_pattern', '/login')
+                ->where('currentHelpGuide.page_label', 'Đăng nhập hệ thống')
+            );
+
+        $this->get('/register')
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('Auth/Register')
+                ->where('currentHelpGuide.url_pattern', '/register')
+                ->where('currentHelpGuide.page_label', 'Đăng ký tài khoản')
+            );
+    }
+
+    public function test_admin_can_auto_seed_missing_guides_without_overwriting_existing_ones(): void
+    {
+        $admin = $this->makeAdmin();
+        [$staff] = $this->makeStaffUser();
+
+        HelpGuide::query()->create([
+            'url_pattern' => '/',
+            'title' => 'Hướng dẫn tùy chỉnh riêng cho Dashboard',
+            'summary' => 'Bản tùy chỉnh của quản trị viên',
+            'content' => '## Nội dung riêng',
+            'is_active' => true,
+            'sort_order' => 1,
+        ]);
+
+        // Nhân viên thường không được gọi chức năng tự bổ sung
+        $this->actingAs($staff)->post('/help-guides/seed-missing')->assertForbidden();
+
+        // Quản trị viên thấy còn thiếu 16 trang mặc định
+        $this->actingAs($admin)->get('/help-guides')
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->where('missingDefaultCount', 16)
+            );
+
+        // Bấm bổ sung -> tự điền đúng 16 trang còn thiếu và giữ nguyên bài tùy chỉnh ở '/'
+        $this->actingAs($admin)->post('/help-guides/seed-missing')->assertRedirect();
+
+        $this->assertSame(17, HelpGuide::query()->count());
+        $this->assertSame(
+            'Hướng dẫn tùy chỉnh riêng cho Dashboard',
+            HelpGuide::query()->where('url_pattern', '/')->value('title'),
+        );
+
+        // Sau khi bổ sung đầy đủ thì missingDefaultCount = 0
+        $this->actingAs($admin)->get('/help-guides')
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->where('missingDefaultCount', 0)
+            );
     }
 }

@@ -43,7 +43,10 @@ class HandleInertiaRequests extends Middleware
                 'success' => $request->session()->get('success'),
                 'error' => $request->session()->get('error'),
             ],
-            'currentHelpGuide' => fn () => $user ? HelpGuide::findForPath($request->getPathInfo()) : null,
+            'currentHelpGuide' => fn () => (
+                $user !== null
+                || in_array(HelpGuide::normalizeUrlPattern($request->getPathInfo()), HelpGuide::PUBLIC_GUIDE_PATHS, true)
+            ) ? HelpGuide::findForPath($request->getPathInfo()) : null,
         ]);
     }
 }

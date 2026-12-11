@@ -7,6 +7,7 @@ namespace App\Http\Controllers;
 use App\Http\Requests\HelpGuideRequest;
 use App\Models\HelpGuide;
 use App\Services\ActivityLogger;
+use Database\Seeders\HelpGuideSeeder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -55,15 +56,49 @@ final class HelpGuideController extends Controller
             ->values()
             ->all();
 
+        $configuredPatterns = $guides->pluck('url_pattern')->flip();
+        $missingDefaultCount = collect(HelpGuideSeeder::definitions())
+            ->filter(fn (array $def): bool => ! $configuredPatterns->has(HelpGuide::normalizeUrlPattern($def['url_pattern'])))
+            ->count();
+
         $rawPrefill = trim((string) $request->query('url', ''));
         $editId = $request->query('edit');
 
         return Inertia::render('HelpGuides/Index', [
             'guides' => $guides,
             'suggestedUrls' => $suggestedUrls,
+            'missingDefaultCount' => $missingDefaultCount,
             'prefillUrl' => $rawPrefill !== '' ? HelpGuide::normalizeUrlPattern($rawPrefill) : '',
             'editId' => is_numeric($editId) ? (int) $editId : null,
         ]);
+    }
+
+    /**
+     * Tự động bổ sung dữ liệu hướng dẫn mẫu cho mọi màn hình còn thiếu (không ghi đè bài đã chỉnh sửa).
+     */
+    public function seedMissing(Request $request): RedirectResponse
+    {
+        abort_unless($request->user()?->isSuperadmin(), 403);
+
+        $createdPatterns = ActivityLogger::withoutLogging(static fn (): array => HelpGuideSeeder::seedMissing());
+        $count = count($createdPatterns);
+
+        if ($count > 0) {
+            ActivityLogger::log(
+                module: 'help_guide',
+                action: 'created',
+                description: "Tự động bổ sung {$count} hướng dẫn sử dụng cho các trang còn thiếu",
+                properties: [
+                    'count' => $count,
+                    'urls' => $createdPatterns,
+                ],
+                subjectLabel: "{$count} trang hướng dẫn",
+            );
+
+            return back()->with('success', "Đã tự động bổ sung {$count} hướng dẫn cho các trang còn thiếu.");
+        }
+
+        return back()->with('success', 'Tất cả các trang trong hệ thống đã có đủ hướng dẫn sử dụng.');
     }
 
     /**

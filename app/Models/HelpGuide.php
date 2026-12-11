@@ -24,6 +24,8 @@ class HelpGuide extends Model
 
     /** Ánh xạ tên màn hình tiếng Việt thân thiện cho từng đường dẫn hệ thống (thay vì hiện URL thô). */
     public const PAGE_LABELS = [
+        '/login' => 'Đăng nhập hệ thống',
+        '/register' => 'Đăng ký tài khoản',
         '/' => 'Tổng quan tài chính (Dashboard)',
         '/reports' => 'Báo cáo & thống kê',
         '/receipts/scan' => 'Quét hóa đơn mới',
@@ -40,6 +42,9 @@ class HelpGuide extends Model
         '/activity-logs' => 'Nhật ký hoạt động hệ thống',
         '/ai-keys' => 'Quản lý API & Key mô hình AI',
     ];
+
+    /** Các đường dẫn công khai (khách chưa đăng nhập) được phép hiển thị hướng dẫn tương ứng. */
+    public const PUBLIC_GUIDE_PATHS = ['/login', '/register'];
 
     protected $fillable = [
         'url_pattern',

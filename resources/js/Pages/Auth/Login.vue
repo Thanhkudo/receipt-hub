@@ -2,11 +2,14 @@
 /**
  * Trang Đăng nhập hệ thống (hỗ trợ ẩn/hiện mật khẩu và tùy chọn ghi nhớ đăng nhập).
  */
-import { ref } from 'vue';
+import { computed, ref } from 'vue';
 import { Head, Link, useForm, usePage } from '@inertiajs/vue3';
+import HelpGuideDrawer from '../../Components/HelpGuideDrawer.vue';
 
 const page = usePage();
 const showPassword = ref(false);
+const helpOpen = ref(false);
+const currentHelpGuide = computed(() => page.props.currentHelpGuide || null);
 
 const form = useForm({
   email: '',
@@ -14,15 +17,23 @@ const form = useForm({
   remember: false,
 });
 
-const DEMO_ACCOUNT = {
-  email: 'demo@receipt-hub.test',
-  password: 'password',
-};
+const LOGIN_ACCOUNTS = [
+  {
+    label: 'Tài khoản dùng thử',
+    email: 'demo@receipt-hub.test',
+    password: 'password',
+  },
+  {
+    label: 'Tài khoản Superadmin',
+    email: 'admin@receipt-hub.test',
+    password: 'password',
+  },
+];
 
-/** Điền nhanh thông tin tài khoản dùng thử vào biểu mẫu đăng nhập. */
-function fillDemo() {
-  form.email = DEMO_ACCOUNT.email;
-  form.password = DEMO_ACCOUNT.password;
+/** Điền nhanh thông tin tài khoản được chọn vào biểu mẫu đăng nhập. */
+function fillAccount(account) {
+  form.email = account.email;
+  form.password = account.password;
   form.clearErrors();
 }
 
@@ -36,7 +47,10 @@ function submit() {
 
 <template>
   <Head title="Đăng nhập" />
-  <div class="grid min-h-screen bg-canvas lg:grid-cols-[minmax(400px,0.95fr)_minmax(0,1.05fr)]">
+  <div
+    class="grid min-h-screen bg-canvas transition-[padding] duration-200 lg:grid-cols-[minmax(400px,0.95fr)_minmax(0,1.05fr)]"
+    :class="helpOpen ? 'xl:pr-[420px]' : ''"
+  >
     <section class="relative hidden flex-col justify-between overflow-hidden bg-gradient-to-br from-brand-900 to-brand-950 p-12 text-white lg:flex">
       <div class="pointer-events-none absolute -right-24 -top-24 h-80 w-80 rounded-full bg-brand-400/14 blur-3xl"></div>
       <div class="pointer-events-none absolute -bottom-24 -left-24 h-80 w-80 rounded-full bg-brand-500/14 blur-3xl"></div>
@@ -94,7 +108,23 @@ function submit() {
       </div>
     </section>
 
-    <section class="flex items-center justify-center px-5 py-10 sm:px-8">
+    <section class="relative flex items-center justify-center px-5 py-10 sm:px-8">
+      <button
+        type="button"
+        class="fixed top-3.5 right-3.5 z-30 inline-flex h-9 items-center gap-1.5 rounded-xl border px-3 text-xs font-extrabold shadow-xs transition active:scale-95 sm:top-5 sm:right-5"
+        :class="helpOpen
+          ? 'border-brand-600 bg-brand-600 text-white'
+          : 'border-brand-200 bg-white/95 text-brand-700 backdrop-blur-xs hover:border-brand-400 hover:bg-brand-50'"
+        @click="helpOpen = !helpOpen"
+      >
+        <svg class="h-4 w-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z" />
+          <path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z" />
+        </svg>
+        <span>Hướng dẫn</span>
+        <span v-if="currentHelpGuide && !helpOpen" class="h-2 w-2 shrink-0 rounded-full bg-brand-500 ring-2 ring-brand-200"></span>
+      </button>
+
       <div class="w-full max-w-[440px]">
         <div class="mb-7 flex items-center gap-3 lg:hidden">
           <div class="flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br from-brand-800 to-brand-500 text-white shadow-md">
@@ -170,19 +200,24 @@ function submit() {
             </button>
           </form>
 
-          <div class="mt-4 flex items-center justify-between gap-3 rounded-xl border border-line bg-surface-soft px-3.5 py-2.5 text-xs">
+          <div
+            v-for="account in LOGIN_ACCOUNTS"
+            :key="account.email"
+            class="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-line bg-surface-soft px-3.5 py-2.5 text-xs"
+          >
             <div class="min-w-0 leading-5">
-              <div class="font-bold text-ink-2">Tài khoản dùng thử</div>
-              <div class="truncate muted">
-                <span class="font-mono font-semibold text-ink">{{ DEMO_ACCOUNT.email }}</span>
+              <div class="font-bold text-ink-2">{{ account.label }}</div>
+              <div class="break-words muted">
+                <span class="font-mono font-semibold text-ink">{{ account.email }}</span>
                 <span class="mx-1.5 text-subtle">·</span>
-                <span>MK: <strong class="font-mono text-ink">{{ DEMO_ACCOUNT.password }}</strong></span>
+                <span>MK: <strong class="font-mono text-ink">{{ account.password }}</strong></span>
               </div>
             </div>
             <button
               type="button"
               class="shrink-0 rounded-lg border border-brand-200 bg-brand-50 px-2.5 py-1.5 font-bold text-brand-700 transition hover:bg-brand-100"
-              @click="fillDemo"
+              :aria-label="`Điền nhanh ${account.label.toLowerCase()}`"
+              @click="fillAccount(account)"
             >
               Điền nhanh
             </button>
@@ -196,4 +231,13 @@ function submit() {
       </div>
     </section>
   </div>
+
+  <HelpGuideDrawer
+    :open="helpOpen"
+    :guide="currentHelpGuide"
+    current-path="/login"
+    page-title="Đăng nhập hệ thống"
+    :can-manage="false"
+    @close="helpOpen = false"
+  />
 </template>

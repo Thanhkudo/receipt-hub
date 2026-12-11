@@ -8,7 +8,8 @@ use App\Models\HelpGuide;
 use Illuminate\Database\Seeder;
 
 /**
- * Seeder khởi tạo đầy đủ tài liệu hướng dẫn sử dụng có hình minh họa cho toàn bộ 13 màn hình chính của Receipt Hub.
+ * Seeder khởi tạo đầy đủ tài liệu hướng dẫn sử dụng có hình minh họa cho toàn bộ 17 màn hình của Receipt Hub
+ * (gồm cả 2 màn hình Đăng nhập/Đăng ký và 15 màn hình vận hành, báo cáo, danh mục, quản trị).
  * Mỗi hướng dẫn gồm 3 phần chuẩn: Mô tả chung (+ ảnh minh họa), Hướng dẫn thao tác từng bước, và Lưu ý để hoạt động đúng luồng.
  */
 class HelpGuideSeeder extends Seeder
@@ -18,7 +19,117 @@ class HelpGuideSeeder extends Seeder
      */
     public function run(): void
     {
-        $guides = [
+        foreach (self::definitions() as $guide) {
+            HelpGuide::query()->updateOrCreate(
+                ['url_pattern' => HelpGuide::normalizeUrlPattern($guide['url_pattern'])],
+                [
+                    'title' => $guide['title'],
+                    'summary' => $guide['summary'],
+                    'content' => $guide['content'],
+                    'is_active' => true,
+                    'sort_order' => $guide['sort_order'],
+                ],
+            );
+        }
+
+        HelpGuide::clearCache();
+    }
+
+    /**
+     * Tự động bổ sung hướng dẫn mặc định chỉ cho những màn hình còn thiếu trong DB (không ghi đè bài đã chỉnh sửa).
+     *
+     * @return list<string> Danh sách URL vừa được bổ sung.
+     */
+    public static function seedMissing(): array
+    {
+        $existing = HelpGuide::query()
+            ->pluck('url_pattern')
+            ->map(static fn (string $pattern): string => HelpGuide::normalizeUrlPattern($pattern))
+            ->flip()
+            ->all();
+
+        $created = [];
+        foreach (self::definitions() as $guide) {
+            $pattern = HelpGuide::normalizeUrlPattern($guide['url_pattern']);
+            if (isset($existing[$pattern])) {
+                continue;
+            }
+
+            HelpGuide::query()->create([
+                'url_pattern' => $pattern,
+                'title' => $guide['title'],
+                'summary' => $guide['summary'],
+                'content' => $guide['content'],
+                'is_active' => true,
+                'sort_order' => $guide['sort_order'],
+            ]);
+
+            $created[] = $pattern;
+        }
+
+        if ($created !== []) {
+            HelpGuide::clearCache();
+        }
+
+        return $created;
+    }
+
+    /**
+     * Trả về danh sách đầy đủ toàn bộ 17 bộ dữ liệu hướng dẫn mẫu theo màn hình.
+     *
+     * @return list<array{url_pattern: string, title: string, summary: string, sort_order: int, content: string}>
+     */
+    public static function definitions(): array
+    {
+        return [
+            [
+                'url_pattern' => '/login',
+                'title' => 'Hướng dẫn Đăng nhập hệ thống',
+                'summary' => 'Cách đăng nhập bằng tài khoản công ty, sử dụng tùy chọn ghi nhớ phiên làm việc và điền nhanh tài khoản dùng thử.',
+                'sort_order' => 5,
+                'content' => <<<'MD'
+## 1. Mô tả chung
+Màn hình **Đăng nhập** là cổng truy cập vào hệ thống Receipt Hub. Mỗi tài khoản sau khi đăng nhập sẽ tự động gắn đúng phạm vi **Công ty** và **Chi nhánh mặc định** để dữ liệu hóa đơn và báo cáo luôn tách biệt an toàn.
+
+![Sơ đồ màn hình đăng nhập, ghi nhớ phiên làm việc và điền nhanh tài khoản dùng thử](/images/guides/login.svg)
+
+## 2. Hướng dẫn thao tác từng bước
+1. **Nhập thông tin đăng nhập:** Điền địa chỉ **Email** và **Mật khẩu** được cấp (có thể bấm **Hiện mật khẩu** để kiểm tra tránh gõ nhầm).
+2. **Chọn ghi nhớ phiên (tùy chọn):** Tích chọn **Ghi nhớ đăng nhập trên thiết bị này** nếu bạn dùng máy tính hoặc điện thoại cá nhân để không phải nhập lại mỗi lần mở trình duyệt.
+3. **Vào hệ thống:** Bấm **Đăng nhập** — hệ thống tự chuyển ngay về trang **Tổng quan tài chính** (hoặc trang bạn vừa mở trước đó).
+4. **Trải nghiệm nhanh bằng tài khoản mẫu:** Ở khung **Tài khoản dùng thử**, bấm nút **Điền nhanh** rồi bấm **Đăng nhập** để dùng thử ngay dữ liệu mẫu.
+5. **Chưa có tài khoản:** Bấm liên kết **Đăng ký ngay** ở cuối thẻ để tự tạo tài khoản nhân viên gắn công ty và chi nhánh.
+
+## 3. Lưu ý để thao tác đúng luồng
+> Lưu ý: Nếu hệ thống báo **Tài khoản này đang bị khóa**, hãy liên hệ quản trị viên để kích hoạt lại trạng thái hoạt động cho tài khoản của bạn.
+
+> Mẹo: Không nên bật **Ghi nhớ đăng nhập** khi dùng máy tính công cộng hoặc thiết bị dùng chung nhiều nhân viên; luôn bấm nút **Đăng xuất** sau khi kết thúc ca làm việc.
+MD,
+            ],
+            [
+                'url_pattern' => '/register',
+                'title' => 'Hướng dẫn Đăng ký tài khoản mới',
+                'summary' => 'Tự tạo tài khoản nhân viên gắn với công ty & chi nhánh có sẵn, hoặc khởi tạo ngay công ty mới kèm chi nhánh đầu tiên.',
+                'sort_order' => 8,
+                'content' => <<<'MD'
+## 1. Mô tả chung
+Màn hình **Đăng ký tài khoản** hỗ trợ 2 chế độ linh hoạt: tham gia một **Công ty có sẵn** (kèm chọn **Chi nhánh làm việc**) hoặc **Tạo công ty mới** cùng chi nhánh đầu tiên ngay trong một bước.
+
+![Sơ đồ 3 bước đăng ký tài khoản theo chế độ Công ty có sẵn hoặc Tạo công ty mới](/images/guides/register.svg)
+
+## 2. Hướng dẫn thao tác từng bước
+1. **Điền thông tin cá nhân:** Nhập **Họ và tên**, **Email** và đặt **Mật khẩu** (tối thiểu 8 ký tự) kèm **Xác nhận mật khẩu**.
+2. **Chọn chế độ Công ty:**
+   - **Công ty có sẵn:** Chọn **Công ty** chủ quản trong danh sách, sau đó chọn **Chi nhánh làm việc** của bạn (nếu công ty đã có chi nhánh).
+   - **Tạo công ty mới:** Nhập **Tên công ty mới**, tùy chọn thêm **Mã nội bộ**, **Mã số thuế** và điền thêm **Chi nhánh đầu tiên** + **Địa chỉ chi nhánh** để dùng được ngay.
+3. **Hoàn tất đăng ký:** Bấm **Đăng ký & vào hệ thống** — tài khoản sẽ được tự động đăng nhập và chuyển thẳng về màn hình **Dashboard**.
+
+## 3. Lưu ý để thao tác đúng luồng
+> Lưu ý: **Chi nhánh làm việc** bạn chọn lúc đăng ký sẽ được hệ thống ghi nhớ làm **chi nhánh mặc định** và tự động chọn sẵn mỗi khi bạn mở màn hình **Quét hóa đơn mới**.
+
+> Lưu ý: Tài khoản tự đăng ký chỉ xem và quản lý hóa đơn thuộc đúng công ty đã chọn. Nếu công ty hiện chưa có chi nhánh hoạt động, bạn vẫn đăng ký bình thường rồi vào mục **Chi nhánh** để tạo thêm trước khi quét bill.
+MD,
+            ],
             [
                 'url_pattern' => '/',
                 'title' => 'Hướng dẫn Tổng quan tài chính (Dashboard)',
@@ -84,8 +195,8 @@ Màn hình **Quét hóa đơn** là bước đầu tiên trong quy trình 3 bư�
    - Bấm **Tải ảnh từ máy** hoặc kéo thả tệp `JPG`, `PNG`, `WebP` (tối đa 15 MB) vào vùng quét.
    - Copy ảnh bill rồi nhấn `Ctrl+V` để dán trực tiếp.
 2. **Chọn loại chứng từ:** Chọn **Mua vào** (nhập nguyên liệu/chi phí) hoặc **Bán ra** (hóa đơn bán khách).
-3. **Chọn Chi nhánh / nhà hàng:** Tài khoản đã gắn công ty cố định sẽ tự động lấy sẵn công ty — bạn chỉ cần chọn chi nhánh (có thể bấm nhanh vào thẻ chip chi nhánh bên dưới ô chọn).
-4. **Chọn ngôn ngữ trên bill:** Chọn **Tiếng Đức**, **Tiếng Việt** hoặc **Tự động** rồi bấm **Bắt đầu quét hóa đơn** (hoặc nhấn `Ctrl+Enter`).
+3. **Kiểm tra Chi nhánh / nhà hàng:** Hệ thống tự lấy sẵn công ty và **tự động chọn sẵn chi nhánh mặc định** của nhân viên đang đăng nhập (có nhãn `✓ Chi nhánh của bạn`); bạn chỉ cần đổi nhanh bằng thẻ chip bên dưới nếu quét cho chi nhánh khác.
+4. **Chọn ngôn ngữ trên bill:** Chọn **Tiếng Đức**, **Tiếng Việt** hoặc **Tự động** rồi bấm **Bắt đầu quét hóa đơn** (hoặc dùng thanh quét nổi ở đáy màn hình trên điện thoại, hay nhấn `Ctrl+Enter` trên máy tính).
 
 ## 3. Lưu ý để thao tác đúng luồng
 > Lưu ý: Sau khi quét xong, dữ liệu **chưa được lưu vào cơ sở dữ liệu** mà nằm ở trạng thái chờ đối soát. Bạn bắt buộc phải kiểm tra và bấm **Xác nhận & lưu bill** ở bước tiếp theo.
@@ -271,7 +382,7 @@ Trên hóa đơn siêu thị, cùng một mặt hàng thường bị in tắt kh
 ## 2. Hướng dẫn thao tác từng bước
 1. **Lọc danh mục:** Chọn **Nhóm hàng**, bấm thẻ nguồn **Tất cả / AI tạo / Thủ công** hoặc nhập từ khóa vào ô **Lọc nhanh trang này** (tìm được theo cả tên sản phẩm lẫn tên Alias).
 2. **Thêm sản phẩm chuẩn:** Bấm **＋ Thêm sản phẩm**, chọn **Nhóm hàng**, nhập **Tên sản phẩm**, **Đơn vị** (`pcs`, `kg`, `lít`...) và **Thuế mặc định %** rồi lưu.
-3. **Quản lý tên viết tắt (Alias):** Bấm trực tiếp vào nhãn **N tên** ở cột Alias (hoặc nút **Sửa**) để mở ngăn kéo bên phải. Kéo xuống mục **Tên viết tắt trên bill**, nhập đúng dòng chữ in trên hóa đơn (kèm tên NCC nếu muốn giới hạn) rồi bấm **＋ Thêm alias**.
+3. **Quản lý tên viết tắt (Alias) & theo dõi hóa đơn nguồn:** Bấm trực tiếp vào nhãn **N tên** ở cột Alias (hoặc nút **Sửa**) để mở ngăn kéo bên phải. Với sản phẩm do AI tự tạo, hệ thống hiển thị kèm liên kết **HĐ #...** trỏ thẳng về hóa đơn đầu tiên sinh ra sản phẩm đó. Kéo xuống mục **Tên viết tắt trên bill**, nhập đúng dòng chữ in trên hóa đơn rồi bấm **＋ Thêm alias**.
 4. **Xóa alias hoặc sản phẩm không dùng:** Bấm **Xóa** ngay cạnh alias sai hoặc trên dòng sản phẩm chưa phát sinh trong hóa đơn.
 
 ## 3. Lưu ý để thao tác đúng luồng
@@ -293,8 +404,8 @@ Trang **Quản lý người dùng** giúp quản trị hệ thống cấp tài k
 
 ## 2. Hướng dẫn thao tác từng bước
 1. **Tìm kiếm & lọc theo công ty:** Gõ họ tên/email vào ô tìm kiếm hoặc chọn **Công ty** ở góc trên bảng danh sách.
-2. **Tạo tài khoản nhân viên mới:** Bấm **＋ Thêm người dùng**, nhập **Họ và tên**, **Email**, chọn **Công ty quản lý**, đặt **Mật khẩu** (tối thiểu 8 ký tự) và bấm **Tạo tài khoản**.
-3. **Chỉnh sửa hoặc đặt lại mật khẩu:** Bấm biểu tượng **Sửa** trên dòng tài khoản cần chỉnh. Có thể đổi công ty trực thuộc hoặc nhập mật khẩu mới để cấp lại cho nhân viên.
+2. **Tạo tài khoản nhân viên mới:** Bấm **＋ Thêm người dùng**, nhập **Họ và tên**, **Email**, chọn **Công ty quản lý**, tùy chọn **Chi nhánh mặc định** (tự chọn sẵn khi quét bill), đặt **Mật khẩu** (tối thiểu 8 ký tự) và bấm **Tạo tài khoản**.
+3. **Chỉnh sửa hoặc đặt lại mật khẩu:** Bấm biểu tượng **Sửa** trên dòng tài khoản cần chỉnh. Có thể đổi công ty/chi nhánh mặc định hoặc nhập mật khẩu mới để cấp lại cho nhân viên.
 4. **Khóa tạm thời quyền đăng nhập:** Mở form **Sửa**, bỏ tích **Tài khoản đang hoạt động** rồi lưu — tài khoản bị khóa sẽ không thể đăng nhập nhưng vẫn giữ nguyên tên trong lịch sử tạo/sửa hóa đơn.
 
 ## 3. Lưu ý để thao tác đúng luồng
@@ -315,10 +426,10 @@ Module **Hướng dẫn sử dụng theo URL** cho phép bạn chủ động vi�
 ![Sơ đồ cấu hình hướng dẫn theo URL, tải ảnh minh họa và hiển thị tự động trên sidebar bên phải](/images/guides/help-guides.svg)
 
 ## 2. Hướng dẫn thao tác từng bước
-1. **Tạo hướng dẫn mới:** Bấm **＋ Thêm hướng dẫn**, chọn nhanh một **URL hệ thống** có sẵn (dấu `✓` báo URL đã có hướng dẫn) hoặc tự nhập đường dẫn tùy chỉnh (hỗ trợ khớp chính xác như `/receipts/scan` và wildcard như `/invoices/*`).
-2. **Soạn nội dung có cấu trúc:** Dùng các nút trên thanh công cụ (**+ Tiêu đề mục**, **+ Bước 1, 2**, **+ Gạch đầu dòng**, **+ Hộp lưu ý**, ****Đậm****, `` `Phím tắt` ``) để trình bày mạch lạc.
-3. **Thêm ảnh minh họa trực quan:** Bấm **+ Tải ảnh minh họa** (hỗ trợ JPG, PNG, WebP, GIF dưới 5 MB) hoặc **chụp màn hình rồi dán trực tiếp bằng `Ctrl+V`** ngay trong khung soạn thảo — ảnh sẽ tự tải lên và chèn đúng vị trí con trỏ.
-4. **Kiểm tra trước khi lưu:** Chuyển sang tab **Xem trước** để xem giao diện thực tế giống hệt trên sidebar người dùng (bấm vào ảnh để thử phóng to), sau đó bấm **Tạo hướng dẫn / Lưu thay đổi**.
+1. **Tạo hướng dẫn mới hoặc bổ sung nhanh trang thiếu:** Bấm **＋ Thêm hướng dẫn**, chọn tên màn hình tiếng Việt trong danh sách gợi ý (hoặc chọn **Khác** để tự nhập đường dẫn tùy chỉnh như `/invoices/*`). Nếu có trang nào chưa được tạo hướng dẫn, bấm nút **✦ Bổ sung trang còn thiếu** ở góc trên phải để hệ thống tự điền ngay mà không ghi đè bài bạn đã chỉnh sửa.
+2. **Soạn nội dung trực quan theo khối hoặc văn bản thuần:** Ở chế độ **Soạn trực quan**, bấm thêm từng khối (**Tiêu đề mục**, **Đoạn văn**, **Các bước 1-2-3**, **Gạch đầu dòng**, **Lưu ý / Mẹo**, **Đường kẻ ngang**), sắp xếp thứ tự bằng nút `↑` `↓`. Có thể chuyển sang tab **Văn bản thuần** bất cứ lúc nào để xem bảng cú pháp đầy đủ và bấm chèn nhanh.
+3. **Thêm ảnh minh họa trực quan:** Bấm **＋ Tải ảnh minh họa** (hỗ trợ JPG, PNG, WebP, GIF dưới 5 MB) hoặc **chụp màn hình rồi dán trực tiếp bằng `Ctrl+V`** ngay trong trình soạn thảo — ảnh sẽ tự tải lên và chèn ngay vào bài.
+4. **Xem trước song song & lưu:** Cột phải luôn hiển thị **Xem trước trực tiếp** giống hệt thanh sidebar của người dùng (trên màn hình nhỏ chuyển sang tab **Xem trước**), kiểm tra xong bấm **Tạo hướng dẫn / Lưu thay đổi**.
 5. **Bật/tắt nhanh hoặc chỉnh sửa từ bất kỳ trang nào:** Bấm thẳng vào nhãn **● Đang bật / Tạm ẩn** trên bảng để ẩn/hiện tức thì; hoặc khi đang xem bất kỳ trang nào khác, mở sidebar **Hướng dẫn** và bấm **Sửa hướng dẫn** để nhảy thẳng vào chỉnh sửa.
 
 ## 3. Lưu ý để thao tác đúng luồng
@@ -375,20 +486,5 @@ Màn hình **Quản lý API & Key AI** cho phép quản trị hệ thống cấu
 MD,
             ],
         ];
-
-        foreach ($guides as $guide) {
-            HelpGuide::query()->updateOrCreate(
-                ['url_pattern' => HelpGuide::normalizeUrlPattern($guide['url_pattern'])],
-                [
-                    'title' => $guide['title'],
-                    'summary' => $guide['summary'],
-                    'content' => $guide['content'],
-                    'is_active' => true,
-                    'sort_order' => $guide['sort_order'],
-                ],
-            );
-        }
-
-        HelpGuide::clearCache();
     }
 }

@@ -15,6 +15,7 @@ import { date } from '../../lib/format';
 const props = defineProps({
   guides: { type: Array, default: () => [] },
   suggestedUrls: { type: Array, default: () => [] },
+  missingDefaultCount: { type: Number, default: 0 },
   prefillUrl: { type: String, default: '' },
   editId: { type: Number, default: null },
 });
@@ -26,6 +27,7 @@ const editing = ref(null);
 const mobileTab = ref('edit'); // 'edit' | 'preview' trên màn hình nhỏ
 const previewGuide = ref(null);
 const selectedPreset = ref('');
+const seedingMissing = ref(false);
 
 const form = useForm({
   url_pattern: '',
@@ -143,6 +145,16 @@ function toggleActive(guide) {
   router.patch(`/help-guides/${guide.id}/toggle`, {}, { preserveScroll: true });
 }
 
+/** Tự động bổ sung hướng dẫn mẫu cho tất cả các trang còn thiếu mà không ghi đè bài đã chỉnh sửa. */
+function seedMissing() {
+  if (seedingMissing.value) return;
+  seedingMissing.value = true;
+  router.post('/help-guides/seed-missing', {}, {
+    preserveScroll: true,
+    onFinish: () => { seedingMissing.value = false; },
+  });
+}
+
 /** Xác nhận và xóa một cấu hình hướng dẫn. */
 function remove(guide) {
   if (confirm(`Xóa hướng dẫn của màn hình "${guide.page_label || guide.title}"?`)) {
@@ -183,6 +195,15 @@ onBeforeUnmount(() => window.removeEventListener('keydown', handleEscape));
   <Head title="Cấu hình hướng dẫn sử dụng" />
   <AppLayout title="Hướng dẫn sử dụng" subtitle="Soạn thảo và quản lý tài liệu hướng dẫn hiển thị trên thanh bên phải cho từng màn hình trong hệ thống.">
     <template #actions>
+      <button
+        v-if="missingDefaultCount > 0"
+        type="button"
+        class="btn-soft border-brand-200 bg-brand-50 text-brand-700 hover:bg-brand-100"
+        :disabled="seedingMissing"
+        @click="seedMissing"
+      >
+        {{ seedingMissing ? 'Đang bổ sung…' : `✦ Bổ sung ${missingDefaultCount} trang còn thiếu` }}
+      </button>
       <button type="button" class="btn-primary" @click="create()">＋ Thêm hướng dẫn</button>
     </template>
 

@@ -97,6 +97,7 @@ Route::middleware(['auth', EnsureUserIsActive::class])->group(function (): void 
         ->name('help-guides.image');
     Route::get('/help-guides', [HelpGuideController::class, 'index'])->name('help-guides.index');
     Route::post('/help-guides', [HelpGuideController::class, 'store'])->name('help-guides.store');
+    Route::post('/help-guides/seed-missing', [HelpGuideController::class, 'seedMissing'])->name('help-guides.seed-missing');
     Route::post('/help-guides/upload-image', [HelpGuideController::class, 'uploadImage'])->name('help-guides.upload-image');
     Route::patch('/help-guides/{helpGuide}', [HelpGuideController::class, 'update'])->name('help-guides.update');
     Route::patch('/help-guides/{helpGuide}/toggle', [HelpGuideController::class, 'toggle'])->name('help-guides.toggle');
