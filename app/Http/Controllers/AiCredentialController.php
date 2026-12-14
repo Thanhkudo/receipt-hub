@@ -30,7 +30,7 @@ final class AiCredentialController extends Controller
      */
     public function index(Request $request, AiCredentialResolver $resolver): Response
     {
-        abort_unless($request->user()?->isSuperadmin(), 403);
+        abort_unless($request->user()?->hasPermission('ai_keys.manage'), 403);
 
         $rows = AiCredential::query()
             ->with(['creator:id,name', 'updater:id,name'])
@@ -168,7 +168,7 @@ final class AiCredentialController extends Controller
      */
     public function activate(Request $request, AiCredential $aiCredential): RedirectResponse
     {
-        abort_unless($request->user()?->isSuperadmin(), 403);
+        abort_unless($request->user()?->hasPermission('ai_keys.manage'), 403);
 
         if (! $aiCredential->hasRequiredSecrets()) {
             throw ValidationException::withMessages([
@@ -212,7 +212,7 @@ final class AiCredentialController extends Controller
      */
     public function toggle(Request $request, AiCredential $aiCredential): RedirectResponse
     {
-        abort_unless($request->user()?->isSuperadmin(), 403);
+        abort_unless($request->user()?->hasPermission('ai_keys.manage'), 403);
 
         $nextActive = ! $aiCredential->is_active;
         $wasDefault = $aiCredential->is_default;
@@ -241,7 +241,7 @@ final class AiCredentialController extends Controller
         AiCredentialResolver $resolver,
         AiCredentialTester $tester,
     ): JsonResponse {
-        abort_unless($request->user()?->isSuperadmin(), 403);
+        abort_unless($request->user()?->hasPermission('ai_keys.manage'), 403);
 
         $result = $tester->test($resolver->fromModel($aiCredential));
 
@@ -282,7 +282,7 @@ final class AiCredentialController extends Controller
      */
     public function updateSettings(Request $request): RedirectResponse
     {
-        abort_unless($request->user()?->isSuperadmin(), 403);
+        abort_unless($request->user()?->hasPermission('ai_keys.manage'), 403);
 
         $data = $request->validate([
             'fallback_enabled' => ['required', 'boolean'],
@@ -312,7 +312,7 @@ final class AiCredentialController extends Controller
      */
     public function destroy(Request $request, AiCredential $aiCredential): RedirectResponse
     {
-        abort_unless($request->user()?->isSuperadmin(), 403);
+        abort_unless($request->user()?->hasPermission('ai_keys.manage'), 403);
 
         $wasDefault = $aiCredential->is_default;
         $aiCredential->delete();

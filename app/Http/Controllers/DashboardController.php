@@ -22,7 +22,9 @@ final class DashboardController extends Controller
      */
     public function __invoke(ReportFilterRequest $request, InvoiceAnalyticsService $analytics): Response
     {
-        $scopedCompanyId = $request->user()?->effectiveCompanyId();
+        $user = $request->user();
+        $scopedCompanyId = $user?->effectiveCompanyId();
+        $allowedRestaurantIds = $user?->allowedRestaurantIds();
         $currencySummaries = $analytics->currencySummaries($request->filters());
         $currencies = array_column($currencySummaries, 'currency');
         $selectedCurrency = strtoupper($request->validated('currency') ?? ($currencies[0] ?? 'EUR'));
@@ -34,6 +36,8 @@ final class DashboardController extends Controller
                 ->where('status', 'confirmed')
                 ->where('currency', $selectedCurrency)
                 ->when($filters->companyId !== null, fn ($q) => $q->whereHas('restaurant', fn ($r) => $r->where('company_id', $filters->companyId)))
+                ->when($filters->allowedRestaurantIds !== null, fn ($q) => $filters->allowedRestaurantIds === [] ? $q->whereRaw('1 = 0') : $q->whereIn('restaurant_id', $filters->allowedRestaurantIds))
+                ->when($filters->createdByUserId !== null, fn ($q) => $q->where('created_by', $filters->createdByUserId))
                 ->when($filters->restaurantId !== null, fn ($q) => $q->where('restaurant_id', $filters->restaurantId))
                 ->when($filters->type, fn ($q, $type) => $q->where('type', $type))
                 ->when($filters->isTaxable !== null, fn ($q) => $q->where('is_taxable', $filters->isTaxable))
@@ -60,6 +64,7 @@ final class DashboardController extends Controller
                 ->orderBy('name')->get(['id', 'name']),
             'restaurants' => Restaurant::query()
                 ->when($scopedCompanyId !== null, fn ($q) => $q->where('company_id', $scopedCompanyId))
+                ->when($allowedRestaurantIds !== null, fn ($q) => $allowedRestaurantIds === [] ? $q->whereRaw('1 = 0') : $q->whereIn('id', $allowedRestaurantIds))
                 ->orderBy('name')->get(['id', 'company_id', 'name']),
         ]);
     }

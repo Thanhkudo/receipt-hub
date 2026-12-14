@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers;
 
+use App\Enums\UserRole;
 use App\Models\ActivityLog;
 use App\Models\Company;
 use App\Models\User;
@@ -30,6 +31,7 @@ final class ActivityLogController extends Controller
         'supplier' => 'Nhà cung cấp',
         'category' => 'Nhóm hàng',
         'product' => 'Sản phẩm',
+        'role' => 'Vai trò phân quyền',
         'user' => 'Người dùng',
         'help_guide' => 'Hướng dẫn sử dụng',
         'ai_key' => 'Cấu hình API AI',
@@ -48,6 +50,7 @@ final class ActivityLogController extends Controller
         'created' => 'Tạo mới',
         'updated' => 'Cập nhật',
         'deleted' => 'Xóa',
+        'duplicated' => 'Nhân bản',
         'upload_image' => 'Tải ảnh',
         'activated' => 'Kích hoạt API',
         'test_connection' => 'Kiểm tra kết nối',
@@ -63,7 +66,10 @@ final class ActivityLogController extends Controller
      */
     public function index(Request $request): Response
     {
-        abort_unless($request->user()?->isSuperadmin(), 403);
+        $actor = $request->user();
+        abort_unless($actor?->hasPermission('activity_logs.view'), 403);
+
+        $scopedCompanyId = $actor->effectiveCompanyId();
 
         // 1. Chuẩn hóa tham số bộ lọc từ query string
         $filters = [
@@ -72,13 +78,16 @@ final class ActivityLogController extends Controller
             'action' => trim((string) $request->query('action', '')),
             'level' => trim((string) $request->query('level', '')),
             'user_id' => trim((string) $request->query('user_id', '')),
-            'company_id' => trim((string) $request->query('company_id', '')),
+            'company_id' => $scopedCompanyId !== null
+                ? ($scopedCompanyId > 0 ? (string) $scopedCompanyId : '')
+                : trim((string) $request->query('company_id', '')),
             'date_from' => trim((string) $request->query('date_from', '')),
             'date_to' => trim((string) $request->query('date_to', '')),
         ];
 
-        // 2. Xây dựng truy vấn lọc nhật ký
-        $query = ActivityLog::query()->with('company:id,name');
+        // 2. Xây dựng truy vấn lọc nhật ký (khóa theo công ty đối với quản trị viên được ủy quyền)
+        $query = ActivityLog::query()->with('company:id,name')
+            ->when($scopedCompanyId !== null, fn ($q) => $q->where('company_id', $scopedCompanyId));
 
         if ($filters['q'] !== '') {
             $like = '%'.$filters['q'].'%';
@@ -159,6 +168,7 @@ final class ActivityLogController extends Controller
         $todayStart = now()->startOfDay()->format('Y-m-d H:i:s');
         $sevenDaysAgo = now()->subDays(7)->format('Y-m-d H:i:s');
         $summaryRow = ActivityLog::query()
+            ->when($scopedCompanyId !== null, fn ($q) => $q->where('company_id', $scopedCompanyId))
             ->where('created_at', '>=', $sevenDaysAgo)
             ->selectRaw(
                 "COALESCE(SUM(CASE WHEN created_at >= ? THEN 1 ELSE 0 END), 0) AS today_total,
@@ -179,8 +189,12 @@ final class ActivityLogController extends Controller
             'logs' => $logs,
             'stats' => $stats,
             'filters' => $filters,
-            'users' => User::query()->orderBy('name')->get(['id', 'name', 'email']),
-            'companies' => Company::query()->orderBy('name')->get(['id', 'name']),
+            'users' => User::query()
+                ->when($scopedCompanyId !== null, fn ($q) => $q->where('role', UserRole::User)->where('company_id', $scopedCompanyId))
+                ->orderBy('name')->get(['id', 'name', 'email']),
+            'companies' => Company::query()
+                ->when($scopedCompanyId !== null, fn ($q) => $q->where('id', $scopedCompanyId))
+                ->orderBy('name')->get(['id', 'name']),
             'modules' => collect(self::MODULE_LABELS)
                 ->map(fn (string $label, string $value): array => ['value' => $value, 'label' => $label])
                 ->values()
@@ -197,7 +211,10 @@ final class ActivityLogController extends Controller
      */
     public function prune(Request $request): RedirectResponse
     {
-        abort_unless($request->user()?->isSuperadmin(), 403);
+        $actor = $request->user();
+        abort_unless($actor?->hasPermission('activity_logs.prune'), 403);
+
+        $scopedCompanyId = $actor->effectiveCompanyId();
 
         $data = $request->validate([
             'days' => ['required', 'integer', 'in:7,30,60,90,180'],
@@ -210,6 +227,7 @@ final class ActivityLogController extends Controller
         $cutoff = now()->subDays($days);
 
         $deleted = ActivityLog::query()
+            ->when($scopedCompanyId !== null, fn ($q) => $q->where('company_id', $scopedCompanyId))
             ->where('created_at', '<', $cutoff)
             ->delete();
 

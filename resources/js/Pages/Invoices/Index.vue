@@ -7,6 +7,7 @@ import { computed, reactive, ref } from 'vue';
 import { Head, Link, router, usePage } from '@inertiajs/vue3';
 import AppLayout from '../../Layouts/AppLayout.vue';
 import { money, date } from '../../lib/format';
+import { usePermissions } from '../../lib/permissions';
 
 const props = defineProps({
   invoices: Object,
@@ -16,6 +17,7 @@ const props = defineProps({
 });
 
 const page = usePage();
+const { can } = usePermissions();
 const canSelectAllCompanies = computed(() => Boolean(page.props.auth?.user?.has_global_access));
 const defaultCompanyId = () => (!canSelectAllCompanies.value && props.companies.length === 1 ? props.companies[0].id : '');
 
@@ -109,8 +111,8 @@ function openInvoice(id) {
   <Head title="Hóa đơn" />
   <AppLayout title="Hóa đơn" subtitle="Tra cứu, lọc nhanh và đối soát mọi chứng từ mua vào, bán ra của các chi nhánh.">
     <template #actions>
-      <Link href="/reports" class="btn-soft">Xem báo cáo</Link>
-      <Link href="/receipts/scan" class="btn-primary">
+      <Link v-if="can('reports.view')" href="/reports" class="btn-soft">Xem báo cáo</Link>
+      <Link v-if="can('receipts.scan')" href="/receipts/scan" class="btn-primary">
         <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z" /><circle cx="12" cy="13" r="4" /></svg>
         Quét bill mới
       </Link>
@@ -326,7 +328,7 @@ function openInvoice(id) {
         <p class="mt-1 text-sm muted">Thử bỏ bớt điều kiện lọc hoặc quét thêm hóa đơn mới.</p>
         <div class="mt-5 flex flex-wrap justify-center gap-2">
           <button v-if="activeFilterCount" type="button" class="btn-soft" @click="clear">Xóa bộ lọc</button>
-          <Link href="/receipts/scan" class="btn-primary">Quét bill mới</Link>
+          <Link v-if="can('receipts.scan')" href="/receipts/scan" class="btn-primary">Quét bill mới</Link>
         </div>
       </div>
 

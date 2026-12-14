@@ -6,6 +6,7 @@ namespace Database\Seeders;
 use App\Enums\UserRole;
 use App\Models\Company;
 use App\Models\Restaurant;
+use App\Models\Role;
 use App\Models\User;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\Hash;
@@ -39,11 +40,14 @@ class DemoOrganizationSeeder extends Seeder
             $firstBranch ??= $restaurant;
         }
 
+        $companyManagerRoleId = Role::idBySlug(RoleSeeder::SLUG_COMPANY_MANAGER);
+
         $demoUser = User::query()->firstOrCreate(
             ['email' => 'demo@receipt-hub.test'],
             [
                 'name' => 'Nhân viên mẫu',
                 'role' => UserRole::User,
+                'role_id' => $companyManagerRoleId,
                 'company_id' => $company->id,
                 'restaurant_id' => $firstBranch?->id,
                 'password' => Hash::make('password'),
@@ -52,8 +56,15 @@ class DemoOrganizationSeeder extends Seeder
             ],
         );
 
+        $demoUpdates = [];
         if ($demoUser->restaurant_id === null && $firstBranch !== null) {
-            $demoUser->forceFill(['restaurant_id' => $firstBranch->id])->saveQuietly();
+            $demoUpdates['restaurant_id'] = $firstBranch->id;
+        }
+        if ($demoUser->role_id === null && $companyManagerRoleId !== null) {
+            $demoUpdates['role_id'] = $companyManagerRoleId;
+        }
+        if ($demoUpdates !== []) {
+            $demoUser->forceFill($demoUpdates)->saveQuietly();
         }
     }
 }

@@ -29,7 +29,7 @@ final class HelpGuideController extends Controller
      */
     public function index(Request $request): Response
     {
-        abort_unless($request->user()?->isSuperadmin(), 403);
+        abort_unless($request->user()?->hasPermission('help_guides.manage'), 403);
 
         $guides = HelpGuide::query()
             ->with(['creator:id,name', 'updater:id,name'])
@@ -78,7 +78,7 @@ final class HelpGuideController extends Controller
      */
     public function seedMissing(Request $request): RedirectResponse
     {
-        abort_unless($request->user()?->isSuperadmin(), 403);
+        abort_unless($request->user()?->hasPermission('help_guides.manage'), 403);
 
         $createdPatterns = ActivityLogger::withoutLogging(static fn (): array => HelpGuideSeeder::seedMissing());
         $count = count($createdPatterns);
@@ -144,7 +144,7 @@ final class HelpGuideController extends Controller
      */
     public function toggle(Request $request, HelpGuide $helpGuide): RedirectResponse
     {
-        abort_unless($request->user()?->isSuperadmin(), 403);
+        abort_unless($request->user()?->hasPermission('help_guides.manage'), 403);
 
         $helpGuide->update(['is_active' => ! $helpGuide->is_active]);
 
@@ -156,7 +156,7 @@ final class HelpGuideController extends Controller
      */
     public function uploadImage(Request $request): JsonResponse
     {
-        abort_unless($request->user()?->isSuperadmin(), 403);
+        abort_unless($request->user()?->hasPermission('help_guides.manage'), 403);
 
         $validated = $request->validate([
             'image' => ['required', 'file', 'image', 'mimes:jpg,jpeg,png,webp,gif', 'max:5120'],
@@ -218,7 +218,7 @@ final class HelpGuideController extends Controller
      */
     public function destroy(Request $request, HelpGuide $helpGuide): RedirectResponse
     {
-        abort_unless($request->user()?->isSuperadmin(), 403);
+        abort_unless($request->user()?->hasPermission('help_guides.manage'), 403);
 
         $helpGuide->delete();
 

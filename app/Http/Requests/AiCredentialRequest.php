@@ -14,11 +14,11 @@ use Illuminate\Validation\Rule;
 class AiCredentialRequest extends FormRequest
 {
     /**
-     * Chỉ tài khoản quản trị toàn hệ thống được phép tạo/sửa cấu hình API AI.
+     * Chỉ tài khoản có quyền `ai_keys.manage` được phép tạo/sửa cấu hình API AI.
      */
     public function authorize(): bool
     {
-        return $this->user()?->isSuperadmin() === true;
+        return $this->user()?->hasPermission('ai_keys.manage') === true;
     }
 
     /**

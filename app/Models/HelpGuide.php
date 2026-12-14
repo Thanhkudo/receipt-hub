@@ -37,6 +37,7 @@ class HelpGuide extends Model
         '/suppliers' => 'Nhà cung cấp',
         '/categories' => 'Nhóm hàng / món ăn',
         '/products' => 'Sản phẩm / món ăn',
+        '/roles' => 'Vai trò & phân quyền',
         '/users' => 'Quản lý người dùng',
         '/help-guides' => 'Cấu hình hướng dẫn sử dụng',
         '/activity-logs' => 'Nhật ký hoạt động hệ thống',

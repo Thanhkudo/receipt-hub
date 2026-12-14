@@ -21,7 +21,9 @@ final class ReportController extends Controller
      */
     public function __invoke(ReportFilterRequest $request, InvoiceAnalyticsService $analytics): Response
     {
-        $scopedCompanyId = $request->user()?->effectiveCompanyId();
+        $user = $request->user();
+        $scopedCompanyId = $user?->effectiveCompanyId();
+        $allowedRestaurantIds = $user?->allowedRestaurantIds();
         $currencySummaries = $analytics->currencySummaries($request->filters());
         $currencies = array_column($currencySummaries, 'currency');
         $selectedCurrency = strtoupper($request->validated('currency') ?? ($currencies[0] ?? 'EUR'));
@@ -51,6 +53,7 @@ final class ReportController extends Controller
                 ->orderBy('name')->get(['id', 'name']),
             'restaurants' => Restaurant::query()
                 ->when($scopedCompanyId !== null, fn ($q) => $q->where('company_id', $scopedCompanyId))
+                ->when($allowedRestaurantIds !== null, fn ($q) => $allowedRestaurantIds === [] ? $q->whereRaw('1 = 0') : $q->whereIn('id', $allowedRestaurantIds))
                 ->orderBy('name')->get(['id', 'company_id', 'name']),
         ]);
     }

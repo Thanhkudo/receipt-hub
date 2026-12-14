@@ -6,9 +6,11 @@
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import { Link, router, usePage } from '@inertiajs/vue3';
 import HelpGuideDrawer from '../Components/HelpGuideDrawer.vue';
+import { usePermissions } from '../lib/permissions';
 
 defineProps({ title: { type: String, required: true }, subtitle: { type: String, default: '' } });
 const page = usePage();
+const { can, hasGlobalAccess } = usePermissions();
 const open = ref(false);
 const helpOpen = ref(false);
 const quickOpen = ref(false);
@@ -18,7 +20,6 @@ const dismissedFlash = ref({ success: '', error: '' });
 
 const url = computed(() => page.url.split('?')[0]);
 const authUser = computed(() => page.props.auth?.user || null);
-const hasGlobalAccess = computed(() => Boolean(authUser.value?.has_global_access));
 const currentHelpGuide = computed(() => page.props.currentHelpGuide || null);
 
 /** Hiển thị flash hiện tại nếu người dùng chưa bấm ẩn. */
@@ -44,48 +45,74 @@ const userInitials = computed(() => {
   return name.slice(0, 2).toUpperCase();
 });
 
-/** Danh sách nhóm điều hướng sidebar; chỉ hiện nhóm Quản trị khi tài khoản có toàn quyền hệ thống. */
+/** Danh sách nhóm điều hướng sidebar đã lọc tự động theo quyền RBAC của người dùng hiện tại. */
 const nav = computed(() => {
-  const sections = [
+  const rawSections = [
     {
       group: 'TỔNG QUAN',
       links: [
-        { label: 'Dashboard', href: '/', icon: 'dashboard', hint: 'Tổng quan dòng tiền & thuế' },
-        { label: 'Báo cáo', href: '/reports', icon: 'reports', hint: 'Phân tích chi nhánh, NCC, sản phẩm' },
+        { label: 'Dashboard', href: '/', icon: 'dashboard', permission: 'dashboard.view', hint: 'Tổng quan dòng tiền & thuế' },
+        { label: 'Báo cáo', href: '/reports', icon: 'reports', permission: 'reports.view', hint: 'Phân tích chi nhánh, NCC, sản phẩm' },
       ],
     },
     {
       group: 'VẬN HÀNH',
       links: [
-        { label: 'Quét bill mới', href: '/receipts/scan', icon: 'scan', hint: 'Chụp hoặc tải ảnh hóa đơn' },
-        { label: 'Hóa đơn', href: '/invoices', icon: 'invoices', hint: 'Tra cứu & quản lý hóa đơn đã lưu' },
+        { label: 'Quét bill mới', href: '/receipts/scan', icon: 'scan', permission: 'receipts.scan', hint: 'Chụp hoặc tải ảnh hóa đơn' },
+        { label: 'Hóa đơn', href: '/invoices', icon: 'invoices', permission: 'invoices.view', hint: 'Tra cứu & quản lý hóa đơn đã lưu' },
       ],
     },
     {
       group: 'DANH MỤC',
       links: [
-        { label: 'Công ty', href: '/companies', icon: 'companies', hint: 'Danh sách công ty / pháp nhân' },
-        { label: 'Chi nhánh', href: '/restaurants', icon: 'restaurants', hint: 'Quản lý nhà hàng / chi nhánh' },
-        { label: 'Nhà cung cấp', href: '/suppliers', icon: 'suppliers', hint: 'Đối tác & nhà cung cấp' },
-        { label: 'Nhóm hàng', href: '/categories', icon: 'categories', hint: 'Phân loại nhóm sản phẩm' },
-        { label: 'Sản phẩm', href: '/products', icon: 'products', hint: 'Danh mục hàng hóa & tên rút gọn' },
+        { label: 'Công ty', href: '/companies', icon: 'companies', permission: 'companies.view', hint: 'Danh sách công ty / pháp nhân' },
+        { label: 'Chi nhánh', href: '/restaurants', icon: 'restaurants', permission: 'restaurants.view', hint: 'Quản lý nhà hàng / chi nhánh' },
+        { label: 'Nhà cung cấp', href: '/suppliers', icon: 'suppliers', permission: 'suppliers.view', hint: 'Đối tác & nhà cung cấp' },
+        { label: 'Nhóm hàng', href: '/categories', icon: 'categories', permission: 'categories.manage', hint: 'Phân loại nhóm sản phẩm' },
+        { label: 'Sản phẩm', href: '/products', icon: 'products', permission: 'products.manage', hint: 'Danh mục hàng hóa & tên rút gọn' },
+      ],
+    },
+    {
+      group: 'QUẢN TRỊ',
+      links: [
+        { label: 'Vai trò & Phân quyền', href: '/roles', icon: 'roles', permission: 'roles.manage', hint: 'Ma trận quyền chức năng & phạm vi dữ liệu' },
+        { label: 'Người dùng', href: '/users', icon: 'users', permission: 'users.view', hint: 'Tài khoản, vai trò & chi nhánh trực thuộc' },
+        { label: 'Quản lý API AI', href: '/ai-keys', icon: 'ai', permission: 'ai_keys.manage', hint: 'Chọn mô hình AI, quản lý API Key và kiểm tra kết nối' },
+        { label: 'Nhật ký hoạt động', href: '/activity-logs', icon: 'logs', permission: 'activity_logs.view', hint: 'Theo dõi lịch sử thao tác người dùng và sự kiện hệ thống' },
+        { label: 'Cấu hình hướng dẫn', href: '/help-guides', icon: 'help', permission: 'help_guides.manage', hint: 'Soạn thảo tài liệu hướng dẫn cho từng màn hình' },
       ],
     },
   ];
 
-  if (hasGlobalAccess.value) {
-    sections.push({
-      group: 'QUẢN TRỊ',
-      links: [
-        { label: 'Người dùng', href: '/users', icon: 'users', hint: 'Tài khoản & công ty trực thuộc' },
-        { label: 'Quản lý API AI', href: '/ai-keys', icon: 'ai', hint: 'Chọn mô hình AI, quản lý API Key và kiểm tra kết nối' },
-        { label: 'Nhật ký hoạt động', href: '/activity-logs', icon: 'logs', hint: 'Theo dõi lịch sử thao tác người dùng và sự kiện hệ thống' },
-        { label: 'Cấu hình hướng dẫn', href: '/help-guides', icon: 'help', hint: 'Soạn thảo tài liệu hướng dẫn cho từng màn hình' },
-      ],
-    });
-  }
+  return rawSections
+    .map((section) => ({
+      ...section,
+      links: section.links.filter((link) => can(link.permission)),
+    }))
+    .filter((section) => section.links.length > 0);
+});
 
-  return sections;
+/** Đường dẫn mặc định khi nhấn vào logo thương hiệu (ưu tiên trang đầu tiên người dùng có quyền). */
+const homeHref = computed(() => nav.value[0]?.links[0]?.href || '/');
+
+/** Các nút hiển thị trên thanh điều hướng di động phía đáy màn hình (lọc theo quyền thực tế). */
+const mobileBottomTabs = computed(() => {
+  const items = [];
+  if (can('dashboard.view')) items.push({ key: 'dashboard', label: 'Tổng quan', href: '/' });
+  if (can('invoices.view')) items.push({ key: 'invoices', label: 'Hóa đơn', href: '/invoices' });
+  if (can('receipts.scan')) items.push({ key: 'scan', label: 'Quét bill', href: '/receipts/scan', featured: true });
+  if (can('reports.view')) items.push({ key: 'reports', label: 'Báo cáo', href: '/reports' });
+  return items;
+});
+
+const mobileGridColsClass = computed(() => {
+  const count = mobileBottomTabs.value.length + 1;
+  return {
+    2: 'grid-cols-2',
+    3: 'grid-cols-3',
+    4: 'grid-cols-4',
+    5: 'grid-cols-5',
+  }[count] || 'grid-cols-5';
 });
 
 /** Danh sách trang phẳng phục vụ hộp nhảy nhanh Ctrl+K. */
@@ -139,8 +166,12 @@ function submitQuickSearch() {
     goQuick(quickItems.value[0].href);
     return;
   }
-  quickOpen.value = false;
-  router.get('/invoices', { q: term });
+  if (can('invoices.view')) {
+    quickOpen.value = false;
+    router.get('/invoices', { q: term });
+  } else if (quickItems.value.length) {
+    goQuick(quickItems.value[0].href);
+  }
 }
 
 /** Phím tắt toàn cục Ctrl+K / Cmd+K mở điều hướng nhanh, Escape để đóng. */
@@ -181,7 +212,7 @@ function logout() {
       class="fixed inset-y-0 left-0 z-50 flex w-[272px] max-w-[85vw] flex-col bg-gradient-to-b from-brand-900 to-brand-950 text-white shadow-2xl transition-transform duration-200 lg:z-40 lg:w-[258px] lg:translate-x-0"
     >
       <div class="flex h-[68px] items-center justify-between border-b border-white/10 px-4 sm:h-[74px] sm:px-5">
-        <Link href="/" class="flex min-w-0 items-center gap-3 transition hover:opacity-90" @click="open = false">
+        <Link :href="homeHref" class="flex min-w-0 items-center gap-3 transition hover:opacity-90" @click="open = false">
           <div class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-brand-400 to-brand-500 text-brand-950 shadow-lg shadow-brand-950/40">
             <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
               <path d="M4 7V5a1 1 0 0 1 1-1h2" /><path d="M20 7V5a1 1 0 0 0-1-1h-2" />
@@ -204,7 +235,7 @@ function logout() {
         </button>
       </div>
 
-      <div class="px-3 pt-4">
+      <div v-if="can('receipts.scan')" class="px-3 pt-4">
         <Link
           href="/receipts/scan"
           class="group flex items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-brand-500 to-brand-600 px-4 py-2.5 text-sm font-bold text-white shadow-lg shadow-brand-950/35 transition hover:-translate-y-[1px] hover:brightness-110"
@@ -240,6 +271,7 @@ function logout() {
                 <template v-else-if="item.icon === 'restaurants'"><path d="M3 10l9-7 9 7v11a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V10z" /><path d="M9 22V12h6v10" /></template>
                 <template v-else-if="item.icon === 'suppliers'"><path d="M16 3H5a2 2 0 0 0-2 2v11h13V3z" /><path d="M16 8h4l2 3v5h-6V8z" /><circle cx="7.5" cy="18.5" r="2" /><circle cx="18.5" cy="18.5" r="2" /></template>
                 <template v-else-if="item.icon === 'categories'"><path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z" /><circle cx="7" cy="7" r="1.5" /></template>
+                <template v-else-if="item.icon === 'roles'"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" /><polyline points="9 12 11 14 15 10" /></template>
                 <template v-else-if="item.icon === 'users'"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" /><circle cx="9" cy="7" r="4" /><path d="M23 21v-2a4 4 0 0 0-3-3.87" /><path d="M16 3.13a4 4 0 0 1 0 7.75" /></template>
                 <template v-else-if="item.icon === 'ai'"><path d="M21 2l-2 2m-7.61 7.61a5.5 5.5 0 1 1-7.778 7.778 5.5 5.5 0 0 1 7.777-7.777zm0 0L15.5 7.5m0 0l3 3L22 7l-3-3m-3.5 3.5L19 4" /></template>
                 <template v-else-if="item.icon === 'logs'"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12" /></template>
@@ -280,6 +312,9 @@ function logout() {
             <div class="truncate text-[11px] text-brand-200/75">
               {{ authUser.has_global_access ? 'Toàn hệ thống' : (authUser.restaurant_name ? `${authUser.company_name || ''} · ${authUser.restaurant_name}` : (authUser.company_name || 'Chưa gắn công ty')) }}
             </div>
+            <div v-if="!authUser.has_global_access && authUser.role_name" class="mt-0.5 truncate text-[10px] font-semibold text-brand-300/90">
+              {{ authUser.role_name }}
+            </div>
           </div>
         </div>
         <button
@@ -304,7 +339,7 @@ function logout() {
             <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="4" y1="7" x2="20" y2="7" /><line x1="4" y1="12" x2="20" y2="12" /><line x1="4" y1="17" x2="20" y2="17" /></svg>
           </button>
           <div class="flex min-w-0 items-center gap-2 text-sm">
-            <Link href="/" class="hidden text-xs font-bold uppercase tracking-[.12em] text-subtle transition hover:text-brand-600 sm:inline">Receipt Hub</Link>
+            <Link :href="homeHref" class="hidden text-xs font-bold uppercase tracking-[.12em] text-subtle transition hover:text-brand-600 sm:inline">Receipt Hub</Link>
             <span class="hidden text-line-strong sm:inline">/</span>
             <span class="truncate text-[15px] font-extrabold text-ink sm:text-sm sm:font-bold">{{ title }}</span>
           </div>
@@ -355,7 +390,7 @@ function logout() {
           </button>
 
           <Link
-            v-if="!isScanPage"
+            v-if="!isScanPage && can('receipts.scan')"
             href="/receipts/scan"
             class="hidden items-center gap-1.5 rounded-xl bg-gradient-to-r from-brand-500 to-brand-700 px-3 py-1.5 text-xs font-bold text-white shadow-xs transition hover:brightness-110 sm:inline-flex"
           >
@@ -424,28 +459,30 @@ function logout() {
       </main>
     </div>
 
-    <!-- Thanh điều hướng 5 nút tầm ngón cái cố định ở đáy màn hình cho điện thoại -->
+    <!-- Thanh điều hướng tầm ngón cái cố định ở đáy màn hình cho điện thoại (tự thích ứng theo quyền) -->
     <nav class="fixed inset-x-0 bottom-0 z-30 border-t border-line bg-white/96 px-1.5 pb-[max(0.45rem,env(safe-area-inset-bottom))] pt-1.5 shadow-[0_-6px_24px_-12px_rgba(9,30,26,0.16)] backdrop-blur-md lg:hidden" aria-label="Điều hướng di động">
-      <div class="mx-auto grid max-w-lg grid-cols-5 items-end gap-0.5">
-        <Link href="/" :class="active('/') ? 'bg-brand-50 text-brand-600' : 'text-muted'" class="flex flex-col items-center justify-center gap-0.5 rounded-xl py-1.5 text-[10.5px] font-bold transition">
-          <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="9" rx="1.5" /><rect x="14" y="3" width="7" height="5" rx="1.5" /><rect x="14" y="12" width="7" height="9" rx="1.5" /><rect x="3" y="16" width="7" height="5" rx="1.5" /></svg>
-          <span>Tổng quan</span>
-        </Link>
-        <Link href="/invoices" :class="active('/invoices') ? 'bg-brand-50 text-brand-600' : 'text-muted'" class="flex flex-col items-center justify-center gap-0.5 rounded-xl py-1.5 text-[10.5px] font-bold transition">
-          <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 2h12v20l-3-2-3 2-3-2-3 2V2z" /><path d="M9 8h6" /><path d="M9 12h6" /></svg>
-          <span>Hóa đơn</span>
-        </Link>
-        <Link
-          href="/receipts/scan"
-          class="-mt-3 flex flex-col items-center justify-center gap-0.5 rounded-2xl bg-gradient-to-br from-brand-500 to-brand-700 py-2 text-[10.5px] font-extrabold text-white shadow-lg shadow-brand-900/25 ring-4 ring-white transition active:scale-95"
-        >
-          <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z" /><circle cx="12" cy="13" r="4" /></svg>
-          <span>Quét bill</span>
-        </Link>
-        <Link href="/reports" :class="active('/reports') ? 'bg-brand-50 text-brand-600' : 'text-muted'" class="flex flex-col items-center justify-center gap-0.5 rounded-xl py-1.5 text-[10.5px] font-bold transition">
-          <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18" /><path d="M7 15l4-4 3 3 5-6" /></svg>
-          <span>Báo cáo</span>
-        </Link>
+      <div class="mx-auto grid max-w-lg items-end gap-0.5" :class="mobileGridColsClass">
+        <template v-for="tab in mobileBottomTabs" :key="tab.key">
+          <Link
+            v-if="tab.featured"
+            :href="tab.href"
+            class="-mt-3 flex flex-col items-center justify-center gap-0.5 rounded-2xl bg-gradient-to-br from-brand-500 to-brand-700 py-2 text-[10.5px] font-extrabold text-white shadow-lg shadow-brand-900/25 ring-4 ring-white transition active:scale-95"
+          >
+            <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z" /><circle cx="12" cy="13" r="4" /></svg>
+            <span>{{ tab.label }}</span>
+          </Link>
+          <Link
+            v-else
+            :href="tab.href"
+            :class="active(tab.href) ? 'bg-brand-50 text-brand-600' : 'text-muted'"
+            class="flex flex-col items-center justify-center gap-0.5 rounded-xl py-1.5 text-[10.5px] font-bold transition"
+          >
+            <svg v-if="tab.key === 'dashboard'" class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="9" rx="1.5" /><rect x="14" y="3" width="7" height="5" rx="1.5" /><rect x="14" y="12" width="7" height="9" rx="1.5" /><rect x="3" y="16" width="7" height="5" rx="1.5" /></svg>
+            <svg v-else-if="tab.key === 'invoices'" class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 2h12v20l-3-2-3 2-3-2-3 2V2z" /><path d="M9 8h6" /><path d="M9 12h6" /></svg>
+            <svg v-else class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18" /><path d="M7 15l4-4 3 3 5-6" /></svg>
+            <span>{{ tab.label }}</span>
+          </Link>
+        </template>
         <button
           type="button"
           :class="open || isSecondaryPage ? 'bg-brand-50 text-brand-600' : 'text-muted'"
@@ -464,7 +501,7 @@ function logout() {
       :guide="currentHelpGuide"
       :current-path="url"
       :page-title="title"
-      :can-manage="hasGlobalAccess"
+      :can-manage="can('help_guides.manage')"
       @close="helpOpen = false"
     />
 
@@ -485,7 +522,7 @@ function logout() {
 
         <div class="max-h-[360px] overflow-y-auto p-2">
           <button
-            v-if="quickQuery.trim()"
+            v-if="quickQuery.trim() && can('invoices.view')"
             type="button"
             class="mb-1 flex w-full items-center justify-between rounded-xl bg-brand-50 px-3.5 py-2.5 text-left text-sm font-bold text-brand-700 transition hover:bg-brand-100"
             @click="submitQuickSearch"

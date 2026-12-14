@@ -23,13 +23,21 @@ final class RestaurantController extends Controller
      */
     public function index(Request $request): Response
     {
-        $scopedCompanyId = $request->user()?->effectiveCompanyId();
+        $user = $request->user();
+        $scopedCompanyId = $user?->effectiveCompanyId();
+        $allowedRestaurantIds = $user?->allowedRestaurantIds();
+        $onlyOwn = $user?->onlyOwnRecords() ?? false;
 
         return Inertia::render('Restaurants/Index', [
             'restaurants' => Restaurant::query()
                 ->when($scopedCompanyId !== null, fn ($q) => $q->where('company_id', $scopedCompanyId))
+                ->when($allowedRestaurantIds !== null, fn ($q) => $allowedRestaurantIds === [] ? $q->whereRaw('1 = 0') : $q->whereIn('id', $allowedRestaurantIds))
                 ->with(['company:id,name', 'creator:id,name', 'updater:id,name'])
-                ->withCount('invoices')
+                ->withCount(['invoices' => function ($query) use ($onlyOwn, $user): void {
+                    if ($onlyOwn && $user !== null) {
+                        $query->where('created_by', $user->id);
+                    }
+                }])
                 ->orderBy('name')
                 ->get(),
             'companies' => Company::query()
@@ -45,8 +53,16 @@ final class RestaurantController extends Controller
     public function store(RestaurantRequest $request): RedirectResponse
     {
         $data = $request->validated();
-        abort_unless($request->user()?->canAccessCompany((int) $data['company_id']), 403);
-        Restaurant::query()->create($data);
+        $user = $request->user();
+        abort_unless($user?->canAccessCompany((int) $data['company_id']), 403);
+        $restaurant = Restaurant::query()->create($data);
+
+        // Nếu tài khoản bị giới hạn theo chi nhánh, tự gán chi nhánh vừa tạo để người tạo thấy ngay trong danh sách
+        if ($user !== null && $user->allowedRestaurantIds() !== null) {
+            $user->assignedRestaurants()->syncWithoutDetaching([$restaurant->id]);
+            $user->forgetAllowedRestaurantCache();
+        }
+
         return back()->with('success', 'Đã tạo chi nhánh.');
     }
 

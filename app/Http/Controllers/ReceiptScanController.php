@@ -50,7 +50,9 @@ final class ReceiptScanController extends Controller
      */
     public function create(Request $request, VisionManager $visionManager): Response
     {
-        $scopedCompanyId = $request->user()?->effectiveCompanyId();
+        $user = $request->user();
+        $scopedCompanyId = $user?->effectiveCompanyId();
+        $allowedRestaurantIds = $user?->allowedRestaurantIds();
         $this->pendingStore->ensureSessionToken($request);
         $pendingScans = $this->pendingStore->summaries($request);
 
@@ -62,6 +64,7 @@ final class ReceiptScanController extends Controller
             'restaurants' => Restaurant::query()
                 ->where('is_active', true)
                 ->when($scopedCompanyId !== null, fn ($q) => $q->where('company_id', $scopedCompanyId))
+                ->when($allowedRestaurantIds !== null, fn ($q) => $allowedRestaurantIds === [] ? $q->whereRaw('1 = 0') : $q->whereIn('id', $allowedRestaurantIds))
                 ->orderBy('name')->get(['id', 'company_id', 'name', 'address']),
             'vision' => ['configured' => $visionManager->isConfigured(), 'maxFileMb' => config('vision.max_file_mb')],
             'hasPending' => $pendingScans !== [],
@@ -285,7 +288,11 @@ final class ReceiptScanController extends Controller
             );
             $this->pendingStore->forget($request, $data['scan_id'], false);
 
-            return redirect()->route('invoices.show', $invoice)->with('success', 'Đã lưu hóa đơn và danh mục.');
+            if ($request->user()?->hasPermission('invoices.view')) {
+                return redirect()->route('invoices.show', $invoice)->with('success', 'Đã lưu hóa đơn và danh mục.');
+            }
+
+            return redirect()->route('receipts.scan')->with('success', 'Đã lưu hóa đơn và danh mục.');
         });
     }
 

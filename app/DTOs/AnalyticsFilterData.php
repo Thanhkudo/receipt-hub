@@ -21,6 +21,8 @@ final readonly class AnalyticsFilterData
 
     /**
      * Khởi tạo và chuẩn hóa khoảng ngày lọc; ném lỗi nếu ngày bắt đầu lớn hơn ngày kết thúc.
+     *
+     * @param  list<int>|null  $allowedRestaurantIds  Giới hạn phạm vi chi nhánh (null = toàn bộ chi nhánh trong công ty).
      */
     public function __construct(
         ?string $dateFrom = null,
@@ -30,6 +32,8 @@ final readonly class AnalyticsFilterData
         public ?InvoiceType $type = null,
         public ?bool $isTaxable = null,
         public string $currency = 'EUR',
+        public ?array $allowedRestaurantIds = null,
+        public ?int $createdByUserId = null,
     ) {
         $this->dateFrom = $dateFrom === null ? null : CarbonImmutable::parse($dateFrom)->startOfDay()->format('Y-m-d H:i:s');
         $this->dateTo = $dateTo === null ? null : CarbonImmutable::parse($dateTo)->endOfDay()->format('Y-m-d H:i:s');

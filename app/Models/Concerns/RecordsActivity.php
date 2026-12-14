@@ -108,6 +108,7 @@ trait RecordsActivity
             \App\Models\ProductCategory::class => 'category',
             \App\Models\Product::class, \App\Models\ProductAlias::class => 'product',
             \App\Models\User::class => 'user',
+            \App\Models\Role::class => 'role',
             \App\Models\HelpGuide::class => 'help_guide',
             default => 'system',
         };
@@ -127,6 +128,7 @@ trait RecordsActivity
             \App\Models\Product::class => 'sản phẩm',
             \App\Models\ProductAlias::class => 'tên viết tắt (alias)',
             \App\Models\User::class => 'tài khoản người dùng',
+            \App\Models\Role::class => 'vai trò phân quyền',
             \App\Models\HelpGuide::class => 'hướng dẫn sử dụng',
             default => class_basename(static::class),
         };

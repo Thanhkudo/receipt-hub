@@ -7,8 +7,10 @@ import { ref } from 'vue';
 import { Head, Link, router, useForm } from '@inertiajs/vue3';
 import AppLayout from '../../Layouts/AppLayout.vue';
 import { money, date, number } from '../../lib/format';
+import { usePermissions } from '../../lib/permissions';
 
 const props = defineProps({ invoice: Object });
+const { can } = usePermissions();
 const tab = ref('image');
 const showEvidence = ref(true);
 const copied = ref(false);
@@ -54,8 +56,8 @@ function remove() {
         <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6" /></svg>
         Danh sách
       </Link>
-      <Link href="/receipts/scan" class="btn-soft">＋ Quét bill mới</Link>
-      <button type="button" class="btn-danger" @click="remove">Xóa bill</button>
+      <Link v-if="can('receipts.scan')" href="/receipts/scan" class="btn-soft">＋ Quét bill mới</Link>
+      <button v-if="can('invoices.delete')" type="button" class="btn-danger" @click="remove">Xóa bill</button>
     </template>
 
     <div v-if="invoice.has_math_warning" class="mb-5 flex items-start gap-3 rounded-2xl border border-warm-200 bg-warm-50 p-4 text-sm font-medium text-warm-700">
@@ -290,8 +292,10 @@ function remove() {
 
         <section class="panel p-5 lg:p-6">
           <h2 class="section-title">Trạng thái &amp; ghi chú</h2>
-          <p class="mt-0.5 text-xs muted">Chuyển trạng thái nhanh hoặc lưu ghi chú đối soát nội bộ</p>
-          <form class="mt-4 space-y-4" @submit.prevent="form.patch(`/invoices/${invoice.id}`)">
+          <p class="mt-0.5 text-xs muted">
+            {{ can('invoices.update') ? 'Chuyển trạng thái nhanh hoặc lưu ghi chú đối soát nội bộ' : 'Thông tin trạng thái và ghi chú đối soát của chứng từ' }}
+          </p>
+          <form v-if="can('invoices.update')" class="mt-4 space-y-4" @submit.prevent="form.patch(`/invoices/${invoice.id}`)">
             <div>
               <label class="label">Trạng thái chứng từ</label>
               <div class="grid gap-2.5 sm:grid-cols-2">
@@ -330,6 +334,18 @@ function remove() {
               {{ form.processing ? 'Đang lưu...' : 'Lưu thay đổi' }}
             </button>
           </form>
+          <div v-else class="mt-4 space-y-3 rounded-2xl border border-line bg-surface-soft p-4 text-sm">
+            <div class="flex items-center justify-between gap-2">
+              <span class="text-xs font-bold muted">Trạng thái</span>
+              <span :class="invoice.status === 'confirmed' ? 'badge-green' : 'badge-slate'" class="badge">
+                {{ invoice.status === 'confirmed' ? 'Đã xác nhận' : 'Nháp' }}
+              </span>
+            </div>
+            <div>
+              <p class="text-xs font-bold muted">Ghi chú nội bộ</p>
+              <p class="mt-1 whitespace-pre-wrap text-sm text-ink-2">{{ invoice.notes || 'Chưa có ghi chú.' }}</p>
+            </div>
+          </div>
         </section>
       </div>
     </div>

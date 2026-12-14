@@ -24,6 +24,7 @@ class HandleInertiaRequests extends Middleware
     {
         $user = $request->user();
         $user?->loadMissing(['company:id,name', 'restaurant:id,company_id,name']);
+        $roleData = $user?->resolvedRoleData();
 
         return array_merge(parent::share($request), [
             'appName' => config('app.name'),
@@ -33,11 +34,15 @@ class HandleInertiaRequests extends Middleware
                     'name' => $user->name,
                     'email' => $user->email,
                     'has_global_access' => $user->isSuperadmin(),
+                    'role_id' => $user->role_id,
+                    'role_name' => $roleData['name'] ?? null,
+                    'data_scope' => $user->dataScope()->value,
                     'company_id' => $user->company_id,
                     'company_name' => $user->company?->name,
                     'restaurant_id' => $user->restaurant_id,
                     'restaurant_name' => $user->restaurant?->name,
                 ] : null,
+                'permissions' => $user ? $user->effectivePermissions() : [],
             ],
             'flash' => [
                 'success' => $request->session()->get('success'),

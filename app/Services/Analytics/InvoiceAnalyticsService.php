@@ -243,8 +243,18 @@ final class InvoiceAnalyticsService
         if ($filters->companyId !== null) {
             $query->where('r.company_id', $filters->companyId);
         }
+        if ($filters->allowedRestaurantIds !== null) {
+            if ($filters->allowedRestaurantIds === []) {
+                $query->whereRaw('1 = 0');
+            } else {
+                $query->whereIn('i.restaurant_id', $filters->allowedRestaurantIds);
+            }
+        }
         if ($filters->restaurantId !== null) {
             $query->where('r.id', $filters->restaurantId);
+        }
+        if ($filters->createdByUserId !== null) {
+            $query->where('i.created_by', $filters->createdByUserId);
         }
         if ($filters->type !== null) {
             $query->where('i.type', $filters->type->value);

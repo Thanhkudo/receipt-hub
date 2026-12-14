@@ -2,14 +2,17 @@
 /**
  * Trang quản lý Nhà cung cấp bán hàng/nguyên liệu (tự động nhận diện từ hóa đơn Mua vào hoặc tạo thủ công).
  */
-import { ref } from 'vue';
+import { computed, ref } from 'vue';
 import { Head, Link, router, useForm, usePage } from '@inertiajs/vue3';
 import AppLayout from '../../Layouts/AppLayout.vue';
 import CrudDrawer from '../../Components/CrudDrawer.vue';
 import { slug } from '../../lib/format';
+import { usePermissions } from '../../lib/permissions';
 
 const props = defineProps({ suppliers: Object, filters: Object });
 const page = usePage();
+const { can } = usePermissions();
+const canManage = computed(() => can('suppliers.manage'));
 const open = ref(false);
 const editing = ref(null);
 const auto = ref(props.filters?.auto ?? '');
@@ -85,7 +88,7 @@ function setAuto(value) {
   <Head title="Nhà cung cấp" />
   <AppLayout title="Nhà cung cấp" subtitle="Các bên bán nguyên liệu/hàng hóa cho chuỗi nhà hàng (tự động nhận diện từ hóa đơn Mua vào).">
     <template #actions>
-      <button class="btn-primary" @click="create">＋ Thêm nhà cung cấp</button>
+      <button v-if="canManage" class="btn-primary" @click="create">＋ Thêm nhà cung cấp</button>
     </template>
 
     <div v-if="page.props.errors?.supplier" class="mb-4 rounded-2xl border border-danger-200 bg-danger-50 p-4 text-sm font-medium text-danger-700">
@@ -129,7 +132,7 @@ function setAuto(value) {
               <th class="text-right">Hóa đơn</th>
               <th>Nguồn</th>
               <th>Trạng thái</th>
-              <th class="text-right">Thao tác</th>
+              <th v-if="canManage" class="text-right">Thao tác</th>
             </tr>
           </thead>
           <tbody>
@@ -141,9 +144,10 @@ function setAuto(value) {
               <td class="font-mono text-xs">{{ s.tax_id || '—' }}</td>
               <td class="max-w-xs truncate" :title="s.address || ''">{{ s.address || '—' }}</td>
               <td class="text-right font-bold tabular-nums">
-                <Link :href="`/invoices?supplier_id=${s.id}`" class="badge badge-blue hover:brightness-95">
+                <Link v-if="can('invoices.view')" :href="`/invoices?supplier_id=${s.id}`" class="badge badge-blue hover:brightness-95">
                   {{ s.invoices_count }} bill →
                 </Link>
+                <span v-else class="badge badge-slate">{{ s.invoices_count }} bill</span>
               </td>
               <td>
                 <span :class="s.is_auto_created ? 'badge-amber' : 'badge-green'" class="badge">
@@ -155,7 +159,7 @@ function setAuto(value) {
                   {{ s.is_active ? 'Hoạt động' : 'Tạm dừng' }}
                 </span>
               </td>
-              <td class="whitespace-nowrap text-right">
+              <td v-if="canManage" class="whitespace-nowrap text-right">
                 <div class="inline-flex items-center gap-1.5">
                   <button type="button" class="icon-btn" title="Sửa nhà cung cấp" aria-label="Sửa nhà cung cấp" @click="edit(s)">
                     <svg class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9" /><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z" /></svg>
@@ -173,7 +177,7 @@ function setAuto(value) {
       <div v-else class="px-6 py-14 text-center">
         <p class="font-bold text-ink">Chưa có nhà cung cấp nào</p>
         <p class="mt-1 text-sm muted">Quét hóa đơn mới sẽ tự động tạo nhà cung cấp tại đây hoặc bạn có thể thêm thủ công.</p>
-        <button type="button" class="btn-primary mt-4" @click="create">＋ Thêm nhà cung cấp</button>
+        <button v-if="canManage" type="button" class="btn-primary mt-4" @click="create">＋ Thêm nhà cung cấp</button>
       </div>
 
       <div v-if="suppliers.last_page > 1" class="flex flex-wrap justify-center gap-1.5 border-t border-line bg-surface-soft p-4">

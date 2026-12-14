@@ -6,9 +6,12 @@ import { computed, ref } from 'vue';
 import { Head, Link, router, useForm, usePage } from '@inertiajs/vue3';
 import AppLayout from '../../Layouts/AppLayout.vue';
 import CrudDrawer from '../../Components/CrudDrawer.vue';
+import { usePermissions } from '../../lib/permissions';
 
 const props = defineProps({ restaurants: Array, companies: Array });
 const page = usePage();
+const { can } = usePermissions();
+const canManage = computed(() => can('restaurants.manage'));
 const open = ref(false);
 const editing = ref(null);
 const search = ref('');
@@ -72,7 +75,7 @@ function remove(r) {
   <Head title="Chi nhánh" />
   <AppLayout title="Chi nhánh / nhà hàng" subtitle="Mỗi hóa đơn được gắn với một địa điểm hoạt động cụ thể.">
     <template #actions>
-      <button class="btn-primary" @click="create">＋ Thêm chi nhánh</button>
+      <button v-if="canManage" class="btn-primary" @click="create">＋ Thêm chi nhánh</button>
     </template>
 
     <div v-if="page.props.errors?.restaurant" class="mb-4 rounded-2xl border border-danger-200 bg-danger-50 p-4 text-sm font-medium text-danger-700">
@@ -124,7 +127,7 @@ function remove(r) {
               <th>Địa chỉ</th>
               <th>Hóa đơn</th>
               <th>Trạng thái</th>
-              <th class="text-right">Thao tác</th>
+              <th v-if="canManage" class="text-right">Thao tác</th>
             </tr>
           </thead>
           <tbody>
@@ -136,16 +139,17 @@ function remove(r) {
               <td>{{ r.company?.name }}</td>
               <td class="max-w-xs truncate" :title="r.address || ''">{{ r.address }}</td>
               <td>
-                <Link :href="`/invoices?restaurant_id=${r.id}`" class="badge badge-blue hover:brightness-95 tabular-nums">
+                <Link v-if="can('invoices.view')" :href="`/invoices?restaurant_id=${r.id}`" class="badge badge-blue hover:brightness-95 tabular-nums">
                   {{ r.invoices_count }} bill →
                 </Link>
+                <span v-else class="badge badge-slate tabular-nums">{{ r.invoices_count }} bill</span>
               </td>
               <td>
                 <span :class="r.is_active ? 'badge-green' : 'badge-slate'" class="badge">
                   {{ r.is_active ? 'Hoạt động' : 'Tạm dừng' }}
                 </span>
               </td>
-              <td class="whitespace-nowrap text-right">
+              <td v-if="canManage" class="whitespace-nowrap text-right">
                 <div class="inline-flex items-center gap-1.5">
                   <button type="button" class="icon-btn" title="Sửa chi nhánh" aria-label="Sửa chi nhánh" @click="edit(r)">
                     <svg class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9" /><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z" /></svg>
@@ -163,7 +167,7 @@ function remove(r) {
       <div v-else class="px-6 py-14 text-center">
         <p class="font-bold text-ink">Chưa có chi nhánh phù hợp</p>
         <p class="mt-1 text-sm muted">{{ search || companyFilter ? 'Thử thay đổi điều kiện lọc.' : 'Thêm chi nhánh đầu tiên để bắt đầu quét bill.' }}</p>
-        <button v-if="!search && !companyFilter" type="button" class="btn-primary mt-4" @click="create">＋ Thêm chi nhánh</button>
+        <button v-if="canManage && !search && !companyFilter" type="button" class="btn-primary mt-4" @click="create">＋ Thêm chi nhánh</button>
       </div>
     </section>
 

@@ -11,6 +11,7 @@ import MetricCard from '../Components/MetricCard.vue';
 import TrendChart from '../Components/TrendChart.vue';
 import CurrencySummary from '../Components/CurrencySummary.vue';
 import { money, date } from '../lib/format';
+import { usePermissions } from '../lib/permissions';
 
 const props = defineProps({
   overview: Object,
@@ -23,6 +24,9 @@ const props = defineProps({
   currencySummaries: Array,
   selectedCurrency: String,
 });
+
+const { can, canAny } = usePermissions();
+const hasQuickActions = computed(() => canAny(['receipts.scan', 'invoices.view', 'reports.view', 'suppliers.view']));
 
 /** Định dạng số tiền theo loại tiền tệ đang chọn trên Dashboard. */
 const formatMoney = (value) => money(value, props.selectedCurrency);
@@ -39,6 +43,7 @@ const taxableDash = computed(() => (taxablePercent.value / 100) * ringCircumfere
 
 /** Mở nhanh chi tiết hóa đơn khi bấm trực tiếp vào một dòng bảng. */
 function openInvoice(id) {
+  if (!can('invoices.view')) return;
   router.visit(`/invoices/${id}`);
 }
 </script>
@@ -47,16 +52,17 @@ function openInvoice(id) {
   <Head title="Dashboard" />
   <AppLayout title="Tổng quan tài chính" subtitle="Theo dõi nhanh dòng tiền mua vào, bán ra, cơ cấu thuế và các hóa đơn mới nhất.">
     <template #actions>
-      <Link href="/invoices" class="btn-soft">Tra cứu hóa đơn</Link>
-      <Link href="/receipts/scan" class="btn-primary">
+      <Link v-if="can('invoices.view')" href="/invoices" class="btn-soft">Tra cứu hóa đơn</Link>
+      <Link v-if="can('receipts.scan')" href="/receipts/scan" class="btn-primary">
         <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z" /><circle cx="12" cy="13" r="4" /></svg>
         Quét bill mới
       </Link>
     </template>
 
     <!-- Dải thao tác nhanh 1 chạm: gọn 2x2 trên mobile, 4 cột trên desktop -->
-    <section class="mb-4 grid grid-cols-2 gap-2.5 sm:mb-5 sm:gap-3 xl:grid-cols-4">
+    <section v-if="hasQuickActions" class="mb-4 grid grid-cols-2 gap-2.5 sm:mb-5 sm:gap-3 xl:grid-cols-4">
       <Link
+        v-if="can('receipts.scan')"
         href="/receipts/scan"
         class="group relative flex items-center gap-2.5 overflow-hidden rounded-2xl bg-gradient-to-br from-brand-600 via-brand-700 to-brand-900 p-3 text-white shadow-md transition hover:-translate-y-0.5 hover:shadow-lg sm:gap-3.5 sm:p-4"
       >
@@ -70,7 +76,7 @@ function openInvoice(id) {
         <svg class="hidden h-4 w-4 shrink-0 text-brand-400 transition group-hover:translate-x-0.5 sm:block" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6" /></svg>
       </Link>
 
-      <Link href="/invoices" class="panel panel-interactive group flex items-center gap-2.5 p-3 sm:gap-3.5 sm:p-4">
+      <Link v-if="can('invoices.view')" href="/invoices" class="panel panel-interactive group flex items-center gap-2.5 p-3 sm:gap-3.5 sm:p-4">
         <div class="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-brand-50 text-brand-600 ring-1 ring-brand-200/70 transition group-hover:bg-brand-600 group-hover:text-white sm:h-11 sm:w-11">
           <svg class="h-4 w-4 sm:h-5 sm:w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M6 2h12v20l-3-2-3 2-3-2-3 2V2z" /><path d="M9 8h6" /><path d="M9 12h6" /></svg>
         </div>
@@ -81,7 +87,7 @@ function openInvoice(id) {
         <svg class="hidden h-4 w-4 shrink-0 text-subtle transition group-hover:translate-x-0.5 group-hover:text-brand-600 sm:block" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6" /></svg>
       </Link>
 
-      <Link href="/reports" class="panel panel-interactive group flex items-center gap-2.5 p-3 sm:gap-3.5 sm:p-4">
+      <Link v-if="can('reports.view')" href="/reports" class="panel panel-interactive group flex items-center gap-2.5 p-3 sm:gap-3.5 sm:p-4">
         <div class="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-brand-50 text-brand-600 ring-1 ring-brand-200/70 transition group-hover:bg-brand-600 group-hover:text-white sm:h-11 sm:w-11">
           <svg class="h-4 w-4 sm:h-5 sm:w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18" /><path d="M7 15l4-4 3 3 5-6" /></svg>
         </div>
@@ -92,7 +98,7 @@ function openInvoice(id) {
         <svg class="hidden h-4 w-4 shrink-0 text-subtle transition group-hover:translate-x-0.5 group-hover:text-brand-600 sm:block" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6" /></svg>
       </Link>
 
-      <Link href="/suppliers" class="panel panel-interactive group flex items-center gap-2.5 p-3 sm:gap-3.5 sm:p-4">
+      <Link v-if="can('suppliers.view')" href="/suppliers" class="panel panel-interactive group flex items-center gap-2.5 p-3 sm:gap-3.5 sm:p-4">
         <div class="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-brand-50 text-brand-600 ring-1 ring-brand-200/70 transition group-hover:bg-brand-600 group-hover:text-white sm:h-11 sm:w-11">
           <svg class="h-4 w-4 sm:h-5 sm:w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M16 3H5a2 2 0 0 0-2 2v11h13V3z" /><path d="M16 8h4l2 3v5h-6V8z" /><circle cx="7.5" cy="18.5" r="2" /><circle cx="18.5" cy="18.5" r="2" /></svg>
         </div>
@@ -186,7 +192,7 @@ function openInvoice(id) {
           </div>
         </div>
 
-        <Link href="/reports" class="btn-soft mt-6 w-full justify-between">
+        <Link v-if="can('reports.view')" href="/reports" class="btn-soft mt-6 w-full justify-between">
           <span>Xem phân tích thuế &amp; báo cáo chi tiết</span>
           <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6" /></svg>
         </Link>
@@ -199,7 +205,7 @@ function openInvoice(id) {
           <h2 class="section-title">Hóa đơn gần đây</h2>
           <p class="mt-0.5 text-xs muted">Bấm trực tiếp vào bất kỳ dòng nào để mở chi tiết hóa đơn</p>
         </div>
-        <Link href="/invoices" class="btn-soft text-xs">
+        <Link v-if="can('invoices.view')" href="/invoices" class="btn-soft text-xs">
           <span>Xem tất cả</span>
           <svg class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6" /></svg>
         </Link>
@@ -247,11 +253,12 @@ function openInvoice(id) {
             </tr>
           </thead>
           <tbody>
-            <tr v-for="invoice in recent" :key="invoice.id" class="row-clickable" @click="openInvoice(invoice.id)">
+            <tr v-for="invoice in recent" :key="invoice.id" :class="can('invoices.view') ? 'row-clickable' : ''" @click="openInvoice(invoice.id)">
               <td>
-                <Link :href="`/invoices/${invoice.id}`" class="font-bold text-brand-600 hover:underline" @click.stop>
+                <Link v-if="can('invoices.view')" :href="`/invoices/${invoice.id}`" class="font-bold text-brand-600 hover:underline" @click.stop>
                   {{ invoice.receipt_code || `#${invoice.id}` }}
                 </Link>
+                <span v-else class="font-bold text-ink">{{ invoice.receipt_code || `#${invoice.id}` }}</span>
               </td>
               <td class="font-medium text-ink">{{ invoice.supplier_name || '—' }}</td>
               <td>{{ invoice.restaurant?.name || '—' }}</td>
@@ -276,7 +283,7 @@ function openInvoice(id) {
         </div>
         <p class="mt-3 font-bold text-ink">Chưa có hóa đơn nào trong khoảng lọc này</p>
         <p class="mt-1 text-sm muted">Bắt đầu bằng cách quét hóa đơn đầu tiên để hệ thống tự bóc tách dữ liệu.</p>
-        <Link href="/receipts/scan" class="btn-primary mt-5">Quét bill mới ngay</Link>
+        <Link v-if="can('receipts.scan')" href="/receipts/scan" class="btn-primary mt-5">Quét bill mới ngay</Link>
       </div>
     </section>
   </AppLayout>

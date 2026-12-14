@@ -9,6 +9,7 @@ import { Head, Link, router, useForm } from '@inertiajs/vue3';
 import AppLayout from '../../Layouts/AppLayout.vue';
 import CrudDrawer from '../../Components/CrudDrawer.vue';
 import { number } from '../../lib/format';
+import { usePermissions } from '../../lib/permissions';
 
 const props = defineProps({
   logs: { type: Object, required: true },
@@ -19,6 +20,9 @@ const props = defineProps({
   modules: { type: Array, default: () => [] },
   actions: { type: Array, default: () => [] },
 });
+
+const { can } = usePermissions();
+const canPruneLogs = computed(() => can('activity_logs.prune'));
 
 const form = reactive({
   q: props.filters.q || '',
@@ -76,6 +80,11 @@ const FIELD_LABELS = {
   type: 'Loại',
   company_id: 'ID công ty',
   restaurant_id: 'ID chi nhánh',
+  role_id: 'ID vai trò',
+  data_scope: 'Phạm vi dữ liệu',
+  permissions: 'Danh sách quyền',
+  source_role_id: 'ID vai trò gốc',
+  source_role_name: 'Vai trò gốc',
   supplier_id: 'ID nhà cung cấp',
   supplier_name: 'Nhà cung cấp',
   category_id: 'ID nhóm hàng',
@@ -333,7 +342,7 @@ const selectedInvoiceHref = computed(() => {
         </svg>
         <span>Làm mới</span>
       </button>
-      <button type="button" class="btn-soft" @click="pruneOpen = true">
+      <button v-if="canPruneLogs" type="button" class="btn-soft" @click="pruneOpen = true">
         <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
           <polyline points="3 6 5 6 21 6" />
           <path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6" />

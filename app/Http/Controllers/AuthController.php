@@ -9,8 +9,10 @@ use App\Http\Requests\Auth\LoginRequest;
 use App\Http\Requests\Auth\RegisterRequest;
 use App\Models\Company;
 use App\Models\Restaurant;
+use App\Models\Role;
 use App\Models\User;
 use App\Services\ActivityLogger;
+use Database\Seeders\RoleSeeder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -97,7 +99,7 @@ final class AuthController extends Controller
             subjectLabel: $user->email,
         );
 
-        return redirect()->intended(route('home'))->with('success', 'Đăng nhập thành công.');
+        return redirect()->intended($user->firstAccessibleUrl())->with('success', 'Đăng nhập thành công.');
     }
 
     /**
@@ -155,16 +157,25 @@ final class AuthController extends Controller
                 $restaurantId = isset($data['restaurant_id']) ? (int) $data['restaurant_id'] : null;
             }
 
-            // 2. Tạo tài khoản người dùng mới (luôn gán cứng quyền `user`, gắn công ty & chi nhánh mặc định)
+            // 2. Tạo tài khoản người dùng mới (luôn gán cứng quyền `user`, gán vai trò mặc định phù hợp & chi nhánh mặc định)
+            $defaultRoleId = $data['company_mode'] === 'new'
+                ? Role::idBySlug(RoleSeeder::SLUG_COMPANY_MANAGER)
+                : Role::idBySlug(RoleSeeder::SLUG_RECEIPT_STAFF);
+
             $user = User::query()->create([
                 'company_id' => $companyId,
                 'restaurant_id' => $restaurantId,
                 'name' => trim((string) $data['name']),
                 'email' => $data['email'],
                 'role' => UserRole::User,
+                'role_id' => $defaultRoleId,
                 'password' => $data['password'],
                 'is_active' => true,
             ]);
+
+            if ($restaurantId !== null) {
+                $user->assignedRestaurants()->sync([$restaurantId]);
+            }
 
             // 3. Tự ghi nhận audit `created_by` / `updated_by` cho user, công ty và chi nhánh vừa tạo
             $user->forceFill([
@@ -208,7 +219,7 @@ final class AuthController extends Controller
             subjectLabel: $user->email,
         );
 
-        return redirect()->route('home')->with('success', 'Đăng ký tài khoản thành công.');
+        return redirect($user->firstAccessibleUrl())->with('success', 'Đăng ký tài khoản thành công.');
     }
 
     /**

@@ -7,15 +7,18 @@ import { computed, ref } from 'vue';
 import { Head, Link, router, useForm, usePage } from '@inertiajs/vue3';
 import AppLayout from '../../Layouts/AppLayout.vue';
 import CrudDrawer from '../../Components/CrudDrawer.vue';
+import { usePermissions } from '../../lib/permissions';
 
 const props = defineProps({ companies: Array });
 const page = usePage();
+const { can, hasGlobalAccess } = usePermissions();
 const open = ref(false);
 const editing = ref(null);
 const search = ref('');
 const statusFilter = ref('');
 
-const canManageCompanies = computed(() => Boolean(page.props.auth?.user?.has_global_access));
+const canManageCompanies = hasGlobalAccess;
+const canUpdateCompany = computed(() => can('companies.update'));
 const form = useForm({ name: '', code: '', tax_code: '', address: '', phone: '', is_active: true });
 
 const stats = computed(() => ({
@@ -125,7 +128,7 @@ function remove(c) {
               <th>Địa chỉ</th>
               <th>Chi nhánh</th>
               <th>Trạng thái</th>
-              <th class="text-right">Thao tác</th>
+              <th v-if="canUpdateCompany || canManageCompanies" class="text-right">Thao tác</th>
             </tr>
           </thead>
           <tbody>
@@ -140,18 +143,19 @@ function remove(c) {
               </td>
               <td class="max-w-xs truncate" :title="c.address || ''">{{ c.address || '—' }}</td>
               <td>
-                <Link href="/restaurants" class="badge badge-blue hover:brightness-95">
+                <Link v-if="can('restaurants.view')" href="/restaurants" class="badge badge-blue hover:brightness-95">
                   {{ c.restaurants_count }} chi nhánh →
                 </Link>
+                <span v-else class="badge badge-slate">{{ c.restaurants_count }} chi nhánh</span>
               </td>
               <td>
                 <span :class="c.is_active ? 'badge-green' : 'badge-slate'" class="badge">
                   {{ c.is_active ? 'Hoạt động' : 'Tạm dừng' }}
                 </span>
               </td>
-              <td class="whitespace-nowrap text-right">
+              <td v-if="canUpdateCompany || canManageCompanies" class="whitespace-nowrap text-right">
                 <div class="inline-flex items-center gap-1.5">
-                  <button type="button" class="icon-btn" title="Sửa công ty" aria-label="Sửa công ty" @click="edit(c)">
+                  <button v-if="canUpdateCompany" type="button" class="icon-btn" title="Sửa công ty" aria-label="Sửa công ty" @click="edit(c)">
                     <svg class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9" /><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z" /></svg>
                   </button>
                   <button v-if="canManageCompanies" type="button" class="icon-btn icon-btn-danger" title="Xóa công ty" aria-label="Xóa công ty" @click="remove(c)">

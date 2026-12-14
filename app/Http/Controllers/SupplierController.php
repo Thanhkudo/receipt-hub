@@ -24,11 +24,22 @@ final class SupplierController extends Controller
     {
         $auto = $request->query('auto');
         $q = trim((string) $request->query('q', ''));
-        $scopedCompanyId = $request->user()?->effectiveCompanyId();
+        $user = $request->user();
+        $scopedCompanyId = $user?->effectiveCompanyId();
+        $allowedRestaurantIds = $user?->allowedRestaurantIds();
+        $onlyOwn = $user?->onlyOwnRecords() ?? false;
         $suppliers = Supplier::query()
-            ->withCount(['invoices' => function ($query) use ($scopedCompanyId): void {
+            ->withCount(['invoices' => function ($query) use ($scopedCompanyId, $allowedRestaurantIds, $onlyOwn, $user): void {
                 if ($scopedCompanyId !== null) {
                     $query->whereHas('restaurant', fn ($r) => $r->where('company_id', $scopedCompanyId));
+                }
+                if ($allowedRestaurantIds !== null) {
+                    $allowedRestaurantIds === []
+                        ? $query->whereRaw('1 = 0')
+                        : $query->whereIn('restaurant_id', $allowedRestaurantIds);
+                }
+                if ($onlyOwn && $user !== null) {
+                    $query->where('created_by', $user->id);
                 }
             }])
             ->when(in_array($auto, ['0', '1'], true), fn ($query) => $query->where('is_auto_created', $auto === '1'))

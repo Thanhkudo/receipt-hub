@@ -27,9 +27,12 @@ final class InvoiceController extends Controller
      */
     public function index(InvoiceFilterRequest $request): Response
     {
-        // 1. Xác định phạm vi công ty hiệu lực và chặn lọc chéo sang chi nhánh công ty khác
+        // 1. Xác định phạm vi công ty, chi nhánh được phân công và phạm vi cá nhân (`own_only`)
         $data = $request->validated();
-        $scopedCompanyId = $request->user()?->effectiveCompanyId();
+        $user = $request->user();
+        $scopedCompanyId = $user?->effectiveCompanyId();
+        $allowedRestaurantIds = $user?->allowedRestaurantIds();
+        $onlyOwn = $user?->onlyOwnRecords() ?? false;
         $effectiveCompanyId = $scopedCompanyId !== null
             ? $scopedCompanyId
             : (isset($data['company_id']) ? (int) $data['company_id'] : null);
@@ -39,15 +42,18 @@ final class InvoiceController extends Controller
             $belongs = Restaurant::query()
                 ->where('id', $restaurantId)
                 ->where('company_id', $scopedCompanyId)
+                ->when($allowedRestaurantIds !== null, fn ($q) => $allowedRestaurantIds === [] ? $q->whereRaw('1 = 0') : $q->whereIn('id', $allowedRestaurantIds))
                 ->exists();
             if (! $belongs) {
                 $restaurantId = 0;
             }
         }
 
-        // 2. Xây dựng truy vấn hóa đơn theo bộ lọc công ty, chi nhánh, NCC, phân loại, từ khóa và khoảng ngày
+        // 2. Xây dựng truy vấn hóa đơn theo phạm vi dữ liệu 3 tầng và bộ lọc tìm kiếm
         $query = Invoice::query()->with(['restaurant:id,name,company_id', 'supplier:id,name', 'creator:id,name'])
             ->when($effectiveCompanyId !== null, fn ($q) => $q->whereHas('restaurant', fn ($r) => $r->where('company_id', $effectiveCompanyId)))
+            ->when($allowedRestaurantIds !== null, fn ($q) => $allowedRestaurantIds === [] ? $q->whereRaw('1 = 0') : $q->whereIn('restaurant_id', $allowedRestaurantIds))
+            ->when($onlyOwn && $user !== null, fn ($q) => $q->where('created_by', $user->id))
             ->when($restaurantId !== null, fn ($q) => $q->where('restaurant_id', $restaurantId))
             ->when($data['supplier_id'] ?? null, fn ($q, $id) => $q->where('supplier_id', $id));
         foreach (['type', 'status', 'is_taxable'] as $field) {
@@ -67,7 +73,7 @@ final class InvoiceController extends Controller
             $data['company_id'] = $scopedCompanyId > 0 ? $scopedCompanyId : null;
         }
 
-        // 3. Phân trang hóa đơn và trả về danh sách dropdown đã lọc theo phạm vi công ty
+        // 3. Phân trang hóa đơn và trả về danh sách dropdown đã lọc theo phạm vi dữ liệu
         return Inertia::render('Invoices/Index', [
             'invoices' => $query->select(['id', 'restaurant_id', 'supplier_id', 'type', 'status', 'is_taxable', 'supplier_name', 'receipt_code', 'issued_at', 'currency', 'total_amount', 'payable_amount', 'has_math_warning', 'created_by'])->latest('id')->paginate(15)->withQueryString(),
             'filters' => $data,
@@ -76,6 +82,7 @@ final class InvoiceController extends Controller
                 ->orderBy('name')->get(['id', 'name']),
             'restaurants' => Restaurant::query()
                 ->when($scopedCompanyId !== null, fn ($q) => $q->where('company_id', $scopedCompanyId))
+                ->when($allowedRestaurantIds !== null, fn ($q) => $allowedRestaurantIds === [] ? $q->whereRaw('1 = 0') : $q->whereIn('id', $allowedRestaurantIds))
                 ->orderBy('name')->get(['id', 'company_id', 'name']),
         ]);
     }

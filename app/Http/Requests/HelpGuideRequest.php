@@ -14,11 +14,11 @@ use Illuminate\Validation\Rule;
 final class HelpGuideRequest extends FormRequest
 {
     /**
-     * Chỉ tài khoản quản trị toàn hệ thống mới được phép tạo hoặc chỉnh sửa hướng dẫn sử dụng.
+     * Chỉ tài khoản có quyền `help_guides.manage` mới được tạo hoặc chỉnh sửa hướng dẫn sử dụng.
      */
     public function authorize(): bool
     {
-        return (bool) $this->user()?->isSuperadmin();
+        return (bool) $this->user()?->hasPermission('help_guides.manage');
     }
 
     /**

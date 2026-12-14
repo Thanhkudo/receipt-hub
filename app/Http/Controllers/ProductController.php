@@ -25,28 +25,51 @@ final class ProductController extends Controller
     {
         $categoryId = $request->query('category_id');
         $auto = $request->query('auto');
-        $scopedCompanyId = $request->user()?->effectiveCompanyId();
+        $user = $request->user();
+        $scopedCompanyId = $user?->effectiveCompanyId();
+        $allowedRestaurantIds = $user?->allowedRestaurantIds();
+        $onlyOwn = $user?->onlyOwnRecords() ?? false;
         $products = Product::query()->with([
             'category:id,name',
             'aliases:id,product_id,raw_name,supplier_name',
-            'sourceInvoice' => function ($query) use ($scopedCompanyId): void {
-                $query->select(['id', 'restaurant_id', 'receipt_code', 'supplier_name', 'issued_at']);
+            'sourceInvoice' => function ($query) use ($scopedCompanyId, $allowedRestaurantIds, $onlyOwn, $user): void {
+                $query->select(['id', 'restaurant_id', 'receipt_code', 'supplier_name', 'issued_at', 'created_by']);
                 if ($scopedCompanyId !== null) {
                     $query->whereHas('restaurant', fn ($r) => $r->where('company_id', $scopedCompanyId));
                 }
+                if ($allowedRestaurantIds !== null) {
+                    $allowedRestaurantIds === []
+                        ? $query->whereRaw('1 = 0')
+                        : $query->whereIn('restaurant_id', $allowedRestaurantIds);
+                }
+                if ($onlyOwn && $user !== null) {
+                    $query->where('created_by', $user->id);
+                }
             },
         ])
-            ->withCount(['invoiceItems' => function ($query) use ($scopedCompanyId): void {
-                if ($scopedCompanyId !== null) {
-                    $query->whereHas('invoice.restaurant', fn ($r) => $r->where('company_id', $scopedCompanyId));
+            ->withCount(['invoiceItems' => function ($query) use ($scopedCompanyId, $allowedRestaurantIds, $onlyOwn, $user): void {
+                if ($scopedCompanyId !== null || $allowedRestaurantIds !== null || ($onlyOwn && $user !== null)) {
+                    $query->whereHas('invoice', function ($inv) use ($scopedCompanyId, $allowedRestaurantIds, $onlyOwn, $user): void {
+                        if ($scopedCompanyId !== null) {
+                            $inv->whereHas('restaurant', fn ($r) => $r->where('company_id', $scopedCompanyId));
+                        }
+                        if ($allowedRestaurantIds !== null) {
+                            $allowedRestaurantIds === []
+                                ? $inv->whereRaw('1 = 0')
+                                : $inv->whereIn('restaurant_id', $allowedRestaurantIds);
+                        }
+                        if ($onlyOwn && $user !== null) {
+                            $inv->where('created_by', $user->id);
+                        }
+                    });
                 }
             }])
             ->when(is_numeric($categoryId), fn ($q) => $q->where('category_id', $categoryId))
             ->when(in_array($auto, ['0', '1'], true), fn ($q) => $q->where('is_auto_created', $auto === '1'))
             ->orderBy('name')->paginate(20)->withQueryString();
 
-        // Không làm lộ ID hóa đơn nguồn của công ty khác đối với tài khoản nhân viên bị giới hạn theo công ty
-        if ($scopedCompanyId !== null) {
+        // Không làm lộ ID hóa đơn nguồn ngoài phạm vi công ty / chi nhánh / cá nhân
+        if ($scopedCompanyId !== null || $allowedRestaurantIds !== null || $onlyOwn) {
             $products->getCollection()->each(function (Product $product): void {
                 if ($product->sourceInvoice === null) {
                     $product->setAttribute('source_invoice_id', null);

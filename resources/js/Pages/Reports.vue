@@ -11,6 +11,7 @@ import MetricCard from '../Components/MetricCard.vue';
 import TrendChart from '../Components/TrendChart.vue';
 import CurrencySummary from '../Components/CurrencySummary.vue';
 import { money, number } from '../lib/format';
+import { usePermissions } from '../lib/permissions';
 
 const props = defineProps({
   overview: Object,
@@ -63,7 +64,10 @@ const isCurrentTabEmpty = computed(() => {
   return false;
 });
 
+const { can } = usePermissions();
+
 function drilldownInvoices(params) {
+  if (!can('invoices.view')) return;
   router.get('/invoices', params);
 }
 </script>
@@ -72,8 +76,8 @@ function drilldownInvoices(params) {
   <Head title="Báo cáo" />
   <AppLayout title="Báo cáo & thống kê" subtitle="Phân tích hiệu quả từng chi nhánh, nhà cung cấp, nhóm hàng, sản phẩm và mức thuế.">
     <template #actions>
-      <Link href="/invoices" class="btn-soft">Xem hóa đơn</Link>
-      <Link href="/receipts/scan" class="btn-primary">
+      <Link v-if="can('invoices.view')" href="/invoices" class="btn-soft">Xem hóa đơn</Link>
+      <Link v-if="can('receipts.scan')" href="/receipts/scan" class="btn-primary">
         <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z" /><circle cx="12" cy="13" r="4" /></svg>
         Quét bill mới
       </Link>
@@ -170,7 +174,7 @@ function drilldownInvoices(params) {
             <tr
               v-for="row in filteredRestaurants"
               :key="row.restaurant_id"
-              class="row-clickable"
+              :class="can('invoices.view') ? 'row-clickable' : ''"
               @click="drilldownInvoices({ restaurant_id: row.restaurant_id })"
             >
               <td>
@@ -208,11 +212,11 @@ function drilldownInvoices(params) {
             <tr
               v-for="(row, i) in filteredSuppliers"
               :key="row.supplier_id || `${row.supplier_name}-${i}`"
-              :class="row.supplier_id ? 'row-clickable' : ''"
+              :class="row.supplier_id && can('invoices.view') ? 'row-clickable' : ''"
               @click="row.supplier_id && drilldownInvoices({ supplier_id: row.supplier_id })"
             >
               <td>
-                <Link v-if="row.supplier_id" :href="`/invoices?supplier_id=${row.supplier_id}`" class="font-bold text-brand-600 hover:underline" @click.stop>
+                <Link v-if="row.supplier_id && can('invoices.view')" :href="`/invoices?supplier_id=${row.supplier_id}`" class="font-bold text-brand-600 hover:underline" @click.stop>
                   {{ row.supplier_name }}
                 </Link>
                 <div v-else class="font-bold">{{ row.supplier_name }}</div>

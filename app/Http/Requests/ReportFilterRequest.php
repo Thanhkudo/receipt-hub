@@ -64,15 +64,20 @@ final class ReportFilterRequest extends FormRequest
 
         $companyId = isset($data['company_id']) ? (int) $data['company_id'] : null;
         $restaurantId = isset($data['restaurant_id']) ? (int) $data['restaurant_id'] : null;
+        $allowedRestaurantIds = null;
+        $createdByUserId = null;
 
-        // 2. Ép phạm vi công ty và kiểm tra quyền sở hữu chi nhánh cho tài khoản thường
+        // 2. Ép phạm vi công ty, danh sách chi nhánh được phân công và phạm vi cá nhân (`own_only`) cho tài khoản thường
         if ($user !== null && ! $user->isSuperadmin()) {
             $companyId = $user->effectiveCompanyId();
+            $allowedRestaurantIds = $user->allowedRestaurantIds();
+            $createdByUserId = $user->onlyOwnRecords() ? (int) $user->id : null;
 
             if ($restaurantId !== null) {
                 $belongsToCompany = Restaurant::query()
                     ->where('id', $restaurantId)
                     ->where('company_id', $companyId)
+                    ->when($allowedRestaurantIds !== null, fn ($q) => $allowedRestaurantIds === [] ? $q->whereRaw('1 = 0') : $q->whereIn('id', $allowedRestaurantIds))
                     ->exists();
                 if (! $belongsToCompany) {
                     $restaurantId = 0;
@@ -88,6 +93,8 @@ final class ReportFilterRequest extends FormRequest
             isset($data['type']) ? InvoiceType::from($data['type']) : null,
             isset($data['is_taxable']) ? $data['is_taxable'] === '1' : null,
             strtoupper($currency ?? $data['currency'] ?? 'EUR'),
+            $allowedRestaurantIds,
+            $createdByUserId,
         );
     }
 }

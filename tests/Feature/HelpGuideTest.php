@@ -259,7 +259,7 @@ final class HelpGuideTest extends TestCase
         $this->get($url)->assertRedirect('/login');
     }
 
-    public function test_help_guide_seeder_populates_all_17_pages_with_valid_illustrations(): void
+    public function test_help_guide_seeder_populates_all_18_pages_with_valid_illustrations(): void
     {
         $this->seed(HelpGuideSeeder::class);
 
@@ -277,6 +277,7 @@ final class HelpGuideTest extends TestCase
             '/suppliers',
             '/categories',
             '/products',
+            '/roles',
             '/users',
             '/help-guides',
             '/activity-logs',
@@ -333,17 +334,17 @@ final class HelpGuideTest extends TestCase
         // Nhân viên thường không được gọi chức năng tự bổ sung
         $this->actingAs($staff)->post('/help-guides/seed-missing')->assertForbidden();
 
-        // Quản trị viên thấy còn thiếu 16 trang mặc định
+        // Quản trị viên thấy còn thiếu 17 trang mặc định
         $this->actingAs($admin)->get('/help-guides')
             ->assertOk()
             ->assertInertia(fn (Assert $page) => $page
-                ->where('missingDefaultCount', 16)
+                ->where('missingDefaultCount', 17)
             );
 
-        // Bấm bổ sung -> tự điền đúng 16 trang còn thiếu và giữ nguyên bài tùy chỉnh ở '/'
+        // Bấm bổ sung -> tự điền đúng 17 trang còn thiếu và giữ nguyên bài tùy chỉnh ở '/'
         $this->actingAs($admin)->post('/help-guides/seed-missing')->assertRedirect();
 
-        $this->assertSame(17, HelpGuide::query()->count());
+        $this->assertSame(18, HelpGuide::query()->count());
         $this->assertSame(
             'Hướng dẫn tùy chỉnh riêng cho Dashboard',
             HelpGuide::query()->where('url_pattern', '/')->value('title'),
