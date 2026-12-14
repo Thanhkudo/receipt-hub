@@ -1,26 +1,51 @@
+# Tắt liệt kê danh sách tệp trong thư mục
+Options -Indexes
+
+# Chặn truy cập trực tiếp vào các tệp cấu hình và mã nguồn nhạy cảm ở thư mục gốc
+<FilesMatch "^(\.env(\..*)?|\.git.*|\.htaccess|composer\.(json|lock)|package(-lock)?\.json|phpunit\.xml|artisan|vite\.config\.js)$">
+    <IfModule mod_authz_core.c>
+        Require all denied
+    </IfModule>
+    <IfModule !mod_authz_core.c>
+        Order allow,deny
+        Deny from all
+    </IfModule>
+</FilesMatch>
+
 <IfModule mod_rewrite.c>
     RewriteEngine On
-    RewriteRule ^(.*)$ public/$1 [L]
+
+    # Giữ nguyên Authorization và X-XSRF-Token header cho Laravel / Inertia
+    RewriteCond %{HTTP:Authorization} .
+    RewriteRule .* - [E=HTTP_AUTHORIZATION:%{HTTP:Authorization}]
+
+    RewriteCond %{HTTP:x-xsrf-token} .
+    RewriteRule .* - [E=HTTP_X_XSRF_TOKEN:%{HTTP:X-XSRF-Token}]
+
+    # Chặn truy cập trực tiếp vào các thư mục nội bộ khi DocumentRoot trỏ về thư mục gốc dự án
+    RewriteRule ^(\.git|app|bootstrap|config|database|resources|routes|storage|tests|vendor)(/|$) - [F,L]
+
+    # Nếu truy cập trực tiếp /public/... ở tên miền gốc thì chuyển hướng gọn bỏ /public khỏi URL
+    RewriteCond %{THE_REQUEST} \s/+public(?:/([^\s?]*))?\s [NC]
+    RewriteRule ^ /%1 [R=301,L]
+
+    # Chuyển thẳng mọi request vào thư mục public/ (tránh vòng lặp rewrite)
+    RewriteCond %{REQUEST_URI} !/public(/|$) [NC]
+    RewriteRule ^((?!public(/|$)).*)$ public/$1 [L,NC]
 </IfModule>
 
-# Increase upload limits for large video files
-php_value upload_max_filesize 500M
-php_value post_max_size 500M
-php_value max_execution_time 600
-php_value max_input_time 600
-php_value memory_limit 512M
+# Giới hạn upload ảnh hóa đơn & thời gian gọi AI (chỉ áp dụng khi dùng mod_php để không gây lỗi 500 trên FastCGI/PHP-FPM)
+<IfModule mod_php.c>
+    php_value upload_max_filesize 32M
+    php_value post_max_size 36M
+    php_value max_execution_time 120
+    php_value max_input_time 120
+    php_value memory_limit 256M
+</IfModule>
 
+# Cache tài nguyên tĩnh (setifempty giúp không ghi đè Cache-Control private của ảnh hóa đơn/hướng dẫn từ Laravel)
 <IfModule mod_headers.c>
-    <FilesMatch "\.(ico|jpg|jpeg|png|gif|css|svg|woff2|webp|ttf)$">
-        Header set Cache-Control "max-age=31536000, public"
-    </FilesMatch>
-    <FilesMatch "\.(html|htm)$">
-        Header set Cache-Control "max-age=7200, private, must-revalidate"
-    </FilesMatch>
-    <FilesMatch "\.(pdf)$">
-        Header set Cache-Control "max-age=2678400, public"
-    </FilesMatch>
-    <FilesMatch "\.js$">
-        Header set Cache-Control "max-age=31536000, private"
+    <FilesMatch "\.(ico|jpg|jpeg|png|gif|css|js|svg|woff2|webp|ttf)$">
+        Header setifempty Cache-Control "public, max-age=2592000"
     </FilesMatch>
 </IfModule>
